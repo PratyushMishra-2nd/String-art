@@ -15,17 +15,21 @@ export const SIZE = 256;
 
 export type Wish = {
   portrait: Portrait;
+  /** Up to 512 nails. */
   nails: Nail[];
+  /** Ignored for Two Faces, which is always on a light board. */
   ground: Ground;
   /** Real sizes in millimetres. `boardMm` is the width of the square picture the nails sit in. */
   threadMm: number;
   boardMm: number;
-  /** The most lines to lay. The engine stops sooner when no line helps. */
+  /** The most lines in the finished plan, `wound` included. For Two Faces it counts both threads; about 4,000 suits. The engine stops sooner when no line helps. */
   lines: number;
   /** 1 is the recipe; 0 is flatter, 2 is harsher. */
   contrast: number;
   /** Nails already wound, in order. They stay, and the plan goes on from the last one. */
   wound?: number[];
+  /** Two Faces only: the yellow thread already wound, and the order both colours went on. `wound` is then the blue thread. */
+  woundSecond?: Plan["second"];
   /** The hidden person, for Two Faces. The first portrait is wound in blue, this one in yellow. */
   hidden?: Portrait;
 };
