@@ -77,7 +77,7 @@ On this laptop, processor only, hidden Chrome, other work running.
 | First photo, models from local disk | 0.7 to 1.0 s |
 | Later photos, typical | 0.25 to 0.38 s (quick cut-out only: 0.12 to 0.13 s) |
 | Hard photo (tiny or several faces) | 0.7 to 1.7 s |
-| Moving the ring | about 0.2 s, a new careful cut-out each time |
+| Moving the ring | about 0.25 to 0.37 s, a new careful cut-out each time, so not smooth while dragging |
 | Camera | 11 to 29 a second depending on load; the page dropped almost no frames |
 
 ## What I compared
@@ -149,7 +149,7 @@ MODNet and U2-Netp also need another 2.5 MB runtime. All of these run offline fr
 | sim-behind-yeoh | light simulated | fail | weak | pass |  | made here |
 | sim-dim-yeoh | light simulated | weak | pass | pass |  | made here |
 
-Six more pet photos were tried only for framing: all were framed whole. A close face (labrador) is good; whole bodies are weak.
+Six more pet photos were tried only for framing. Two (labrador, Persian cat) were taken for a face and framed close; the labrador came out well. Four were framed as whole animals, but the ring clips the tips of ears, a paw and a crest. Whole bodies are weak in thread.
 The six "light simulated" photos are darkened copies of three others, because I found no free backlit portrait. They are not a real test of backlight.
 
 **Licences.** Every photo may be shown with its author and licence beside it; CC BY-SA also asks that portraits made from it carry the same licence. `photos/SOURCES.md` has the authors. For the app's own pages I advise against streetboy, girl and laugh (children who can be recognised) and against living public figures (it can look like endorsement). Safest: tutu, sirleaf, chawla, omar, goodall, jemison, ride, douglass, lincoln are public domain, of which douglass and lincoln raise no question of a living person's or recent estate's rights.
