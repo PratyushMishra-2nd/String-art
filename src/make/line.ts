@@ -46,7 +46,7 @@ export class Line {
   private frame = (now: number) => { this.raf = 0; if (this.grow < 1) { const k = Math.min(1, Math.max(0, (now - this.pulled) / 650)); this.grow = 1 - (1 - k) ** 3; } this.swing(); this.draw(); if (now < this.busy || this.grow < 1) this.raf = requestAnimationFrame(this.frame); };
   private swing() {
     const N = this.rope; if (!N.length) return; const [ax, ay] = this.path.at(-1)!, LEN = 5.2; for (const p of N) { const x = p.x, y = p.y; p.x += (p.x - p.px) * .93; p.y += (p.y - p.py) * .93 + .16; p.px = x; p.py = y; }
-    if (this.want && this.want[1] > ay - 14) { const e = N.at(-1)!; e.x += (this.want[0] - e.x) * .08; e.y += (this.want[1] - e.y) * .08; }
+    if (this.want && this.want[1] > ay - 14) { const e = N.at(-1)!, near = Math.max(0, 1 - Math.hypot(this.want[0] - ax, this.want[1] - ay) / 150), over = (x: number, y: number) => this.keep.some(k => x > k.x - 6 && x < k.x + k.w + 6 && y > k.y - 4 && y < k.y + k.h + 4), x = e.x + (this.want[0] - e.x) * .08 * near, y = e.y + (this.want[1] - e.y) * .08 * near; if (!over(x, y)) { e.x = x; e.y = y; } }
     for (let k = 0; k < 8; k++) { N[0]!.x = ax; N[0]!.y = ay; for (let i = 1; i < N.length; i++) { const a = N[i - 1]!, b = N[i]!, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, m = (d - LEN) / d / 2; if (i > 1) { a.x += dx * m; a.y += dy * m; } b.x -= dx * m * (i > 1 ? 1 : 2); b.y -= dy * m * (i > 1 ? 1 : 2); } }
   }
   draw() {
