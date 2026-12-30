@@ -3,7 +3,7 @@ import type { Nail, Plan } from "../engine/contract.ts";
 
 /** The ring's radius as a share of the board's picture. The same number the opening screen draws with. */
 export const RADIUS = .478;
-export const DEFAULT = { ringMm: 500, count: 240, threadMm: .2, lines: 2500, both: 4000 };
+export const DEFAULT = { ringMm: 500, count: 240, threadMm: .2, lines: 4000, both: 4800 };
 export const MOST_NAILS = 512;
 
 export type Marks = { right: number; bottom: number; left: number };
@@ -80,7 +80,7 @@ export function problem(b: Board, threadMm: number, lines: number): string | nul
 }
 
 /** The maker's line count, scaled so other rings and threads cover the same share of the board. */
-export const linesFor = (ringMm: number, threadMm: number, both = false) => Math.round(Math.max(600, Math.min(6500, (both ? DEFAULT.both : DEFAULT.lines) * (ringMm / DEFAULT.ringMm) * (DEFAULT.threadMm / threadMm))) / 50) * 50;
+export const linesFor = (ringMm: number, threadMm: number, both = false) => Math.round(Math.max(600, Math.min(9000, (both ? DEFAULT.both : DEFAULT.lines) * (ringMm / DEFAULT.ringMm) * (DEFAULT.threadMm / threadMm))) / 50) * 50;
 export const threadFromTurns = (widthMm: number, turns = 20) => Math.round(widthMm / turns * 1000) / 1000;
 
 export function metres(nails: Nail[], path: number[], board: number, from = 0, to = path.length - 1) {

@@ -11,7 +11,7 @@ import { circle, Winder } from "./thread.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches, board = $("board"), panel = $("panel"), over = $<HTMLCanvasElement>("photo-over"), eye = $<HTMLVideoElement>("eye"), file = $<HTMLInputElement>("file");
-const BOARD = 510, NAILS = 240, LINES = 3000, count = (n: number) => n.toLocaleString("en-IN");
+const BOARD = 510, NAILS = 240, LINES = 4000, count = (n: number) => n.toLocaleString("en-IN");
 type Attrs = Record<string, unknown>;
 /** Makes an element. Keys that start with "on" are handlers; the rest are attributes. */
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = {}, ...kids: (Node | string | null)[]): HTMLElementTagNameMap[K] { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) if (k.startsWith("on")) (e as any)[k] = v; else if (k.startsWith("aria-") ? v != null : v !== false && v != null) e.setAttribute(k, v === true && !k.startsWith("aria-") ? "" : String(v)); e.append(...kids.filter(q => q !== null)); return e; }
@@ -52,6 +52,8 @@ type Kind = { key: string; name: string; ground: Ground; wide?: boolean; nails: 
 const KINDS: Kind[] = [
   { key: "light", name: "Close up", ground: "light", nails: NAILS, threadMm: .2, lines: LINES },
   { key: "wide", name: "Further back", ground: "light", wide: true, nails: NAILS, threadMm: .2, lines: LINES }, { key: "fine", name: "Fine thread", ground: "light", nails: 300, threadMm: .12, lines: 6000 } ];
+/** Two people need finer thread and more of it, or the hidden one is only a smudge. */
+const PAIR = { nails: circle(300), threadMm: .12, lines: 8000 };
 type Made = { wish: Wish; plan: Plan; crop: Crop | null };
 /** `made` holds each version with whatever was changed in it; `first` is how it was before any change. */
 type Shot = { image: ImageBitmap; face: Found | null; faces: Found[]; notes: string[]; made: Map<string, Made & { first: Made }>; crop: Crop | null };
@@ -169,7 +171,7 @@ function reveal() { const b = text("Show who is hidden", () => { const on = b.ge
 // ---- the hidden person ----
 function hide() {
   step("hide"); if (plan!.second && single) ({ wish, plan } = single); const one = { wish: wish!, plan: plan! }; if (onBoard !== plan) void put(plan!, wish!, false);
-  const others = shot?.faces.filter(f => f !== shot!.face) ?? [], go = async (from: () => Promise<Portrait>) => { try { screen("Winding them in", note("Blue for the person everyone sees. Yellow for the one behind.")); const mine = ++asked, portrait = await from(); if (mine !== asked) return; single = one; wish = { ...one.wish, ground: "light", hidden: portrait, lines: 4000, nails: circle(NAILS), threadMm: .2 }; if (await solve(true)) keep(); } catch (e) { fail(e, hide); } };
+  const others = shot?.faces.filter(f => f !== shot!.face) ?? [], go = async (from: () => Promise<Portrait>) => { try { screen("Winding them in", note("Blue for the person everyone sees. Yellow for the one behind.")); const mine = ++asked, portrait = await from(); if (mine !== asked) return; single = one; wish = { ...one.wish, ground: "light", hidden: portrait, ...PAIR }; if (await solve(true)) keep(); } catch (e) { fail(e, hide); } };
   const bring = () => { void warm().catch(() => {}); chosen = f => go(async () => { const image = await read(f), { faces } = await readPhoto(image); if (!faces.length) throw new Error("I can't find a face in that photo. Try one where they look at the camera."); return frame(image, faces[0]!, null); }); file.value = ""; file.click(); };
   screen("Hide someone behind them", note("The ring shows one person. In blue light, someone else appears. On a wall, that means blue thread, yellow thread and a blue light or filter. We have only tried this on screen, not with real thread."), h("div", { class: "ways" }, others.length ? loop("The other person in this photo", () => go(() => frame(shot!.image, others[0]!, null))) : loop("Choose their photo", bring), ...(others.length ? [loop("Another photo", bring, true)] : [])), h("div", { class: "row" }, text("Back", backOr(keep))));
 }

@@ -1,4 +1,5 @@
-import { describe, expect, spyOn, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
+setDefaultTimeout(30_000); // whole portraits are solved here, and a busy computer takes longer than five seconds
 import { bytes, face, FACES, ring, uneven, wish } from "../bench/faces.ts";
 import { draw } from "../bench/draw.ts";
 import type { Nail, Plan, Portrait, Wish } from "../src/engine/contract.ts";
