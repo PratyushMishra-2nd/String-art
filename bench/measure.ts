@@ -6,11 +6,11 @@ const mid = (a: number[]) => a.sort((x, y) => x - y)[a.length >> 1]!;
 export function measure(faces: Portrait[], ring: (n: number) => Nail[], blood: BufferSource, c: BufferSource, rounds = 24) {
   const base = { nails: ring(240), ground: "light", threadMm: .2, boardMm: 510.2, lines: 3000, contrast: 1 } as const, at = (i: number) => faces[i % faces.length]!;
   const jobs: [string, (i: number) => Wish][] = [
-    ["Black on light, 3,000 lines", i => ({ ...base, portrait: at(i) })],
-    ["Black on light, 2,000 lines", i => ({ ...base, portrait: at(i), lines: 2000 })],
+    ["One person, 4,000 lines", i => ({ ...base, portrait: at(i), lines: 4000 })],
+    ["One person, 2,000 lines", i => ({ ...base, portrait: at(i), lines: 2000 })],
     ["Light on dark, stops itself", i => ({ ...base, portrait: at(i), ground: "dark", lines: 5000 })],
-    ["0.12 mm thread, 300 nails, 6,000 lines", i => ({ ...base, portrait: at(i), nails: fine, threadMm: .12, lines: 6000 })],
-    ["Two Faces, 4,000 lines", i => ({ ...base, portrait: at(i), hidden: at(i + 1), lines: 4000 })],
+    ["Fine thread: 300 nails, 0.12 mm, 6,000 lines", i => ({ ...base, portrait: at(i), nails: fine, threadMm: .12, lines: 6000 })],
+    ["Two people, 300 nails, 0.12 mm, 8,000 lines", i => ({ ...base, portrait: at(i), hidden: at(i + 1), nails: fine, threadMm: .12, lines: 8000 })],
   ], fine = ring(300);
   const engines: [string, Solve][] = [["Blood", solver(wasmKernel(blood), "blood")], ["TypeScript", solver(typescriptKernel(), "typescript")], ["C with SIMD", solver(wasmKernel(c), "blood")]];
   const out = [`| Whole solve, ms | ${engines.map(e => e[0]).join(" | ")} |`, `|---|${"---|".repeat(engines.length)}`];

@@ -6,7 +6,7 @@ import { choice, field, link, loop, p, type View } from "../shell.ts";
 
 let tried = 0;
 export function setup(m: Make, note = "", open = false) {
-  const s = m.s, b = s.board, cm = +(b.ringMm / 10).toFixed(1), need = needs(m.nails, s.plan, s.wish.boardMm), all = Object.values(need).reduce((a, c) => a + (c ?? 0), 0), [lo, hi] = secondsPerLine(b.ringMm), n = s.finish, items = shopping(b, m.dark, need), low = items.reduce((a, i) => a + i.low, 0), high = items.reduce((a, i) => a + i.high, 0), fixed = s.done > 0;
+  const s = m.s, b = s.board, cm = +(b.ringMm / 10).toFixed(1), need = needs(m.nails, s.plan, s.wish.boardMm), all = Object.values(need).reduce((a, c) => a + (c ?? 0), 0), [lo, hi] = secondsPerLine(b.ringMm), n = s.finish, items = shopping(b, m.dark, need, s.wish.threadMm), low = items.reduce((a, i) => a + i.low, 0), high = items.reduce((a, i) => a + i.high, 0), fixed = s.done > 0;
   const said = h("p.m-said", { role: "status" }, note), next = loop("Get the nail template", () => m.go("template"));
   const change = async (c: { ringMm?: number; count?: number; threadMm?: number; lines?: number }) => {
     const board = { ...b, ringMm: c.ringMm ?? b.ringMm, count: c.count ?? b.count }, threadMm = c.threadMm ?? s.wish.threadMm; if (c.count) { board.gaps = []; delete board.marks; }
@@ -23,7 +23,7 @@ export function setup(m: Make, note = "", open = false) {
   list.addEventListener("toggle", () => m.shell.settle());
   const name = h<HTMLInputElement>("input", { type: "text", maxlength: 40, value: s.name, autocomplete: "off", placeholder: "Their name", onchange: () => { s.name = name.value.trim(); void m.save(); } });
   const view: View = { name: "setup", title: "Make it for real", go: [next], body: [
-    p(`A ${cm} cm ring of ${b.count} nails on a solid board, wound with ${m.two ? "blue and yellow" : m.dark ? "white" : "black"} sewing thread.`, "m-lead"),
+    p(`A ${cm} cm ring of ${b.count} nails on a solid board, wound with ${m.two ? "blue and yellow" : m.dark ? "white" : "black"} ${s.wish.threadMm < .16 ? "thread, finer than ordinary sewing thread" : "sewing thread"}.`, "m-lead"),
     h("dl.m-facts", {}, h("div", {}, h("dt", {}, "Winding"), h("dd", {}, span(n * lo, n * hi)), h("dd.m-sub", {}, `${num(n)} lines, an evening at a time`)), h("div", {}, h("dt", {}, "Nailing"), h("dd", {}, span(b.count * 22.5, b.count * 45)), h("dd.m-sub", {}, "a guess, at a steady pace")), h("div", {}, h("dt", {}, "Thread"), h("dd", {}, `${num(Math.ceil(all / 10) * 10)} m`), h("dd.m-sub", {}, `with ${Math.round((SPARE - 1) * 100)}% spare`)), h("div", {}, h("dt", {}, "Cost"), h("dd", {}, `₹${num(Math.round(low / 50) * 50)} to ${num(Math.round(high / 50) * 50)}`), h("dd.m-sub", {}, "an estimate"))),
     m.two && p("Two Faces has only been tried on a screen. Nobody has wound it in real blue and yellow thread yet, so try a small patch first.", "m-warn"),
     p("The real one will look darker than this picture, because the threads cast shade on the board. Light from the front helps."),

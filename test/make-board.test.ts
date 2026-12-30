@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { boardMm, DEFAULT, label, layNails, metres, nailOf, problem, runsClockwise, spacing, usefulMarks, type Board } from "../src/make/board.ts";
+import { boardMm, DEFAULT, label, layNails, metres, nailOf, problem, runsClockwise, shopping, spacing, usefulMarks, type Board } from "../src/make/board.ts";
 import { linesOf } from "../src/make/lines.ts";
 import opening from "../src/opening.json";
 
@@ -25,4 +25,10 @@ describe("the board", () => {
     const say = problem({ ...usual, ringMm: 300, count: 300 }, .2, 2500)!, most = +/Use (\d+)/.exec(say)![1]!; expect(problem({ ...usual, ringMm: 300, count: most }, .2, 1500)).toBeNull(); expect(problem({ ...usual, ringMm: 300, count: most + 1 }, .2, 1500)).not.toBeNull();
   });
   test("the opening portrait needs roughly the maker's length of thread", () => { const m = metres(layNails(usual), opening.path, boardMm(usual)); expect(linesOf(opening as never).length).toBe(opening.path.length - 1); expect(m / (opening.path.length - 1)).toBeGreaterThan(.25); expect(m).toBeLessThan(DEFAULT.lines * .5); });
+});
+
+test("the shopping list names thread as fine as the plan", () => {
+  const need = { blue: 1700, yellow: 1800 }, what = (mm: number) => shopping(usual, false, need, mm).map(i => i.what).join(" ");
+  expect(what(.12)).toContain("Blue 100 wt"); expect(what(.12)).not.toContain("ticket 120"); expect(what(.2)).toContain("Yellow polyester sewing thread, ticket 120");
+  expect(shopping(usual, false, need, .12).find(i => i.id === "yellow")!.why).not.toContain("spools");
 });

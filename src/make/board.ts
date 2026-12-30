@@ -97,16 +97,17 @@ export const needs = (nails: Nail[], plan: Plan, board: number): Need => plan.se
   : { black: metres(nails, plan.path, board) * SPARE };
 export type Item = { id: string; what: string; why: string; low: number; high: number };
 /** Rough Indian prices from the maker's report (online listings, December 2026), scaled by size. */
-export function shopping(b: Board, dark: boolean, need: Need): Item[] {
+export function shopping(b: Board, dark: boolean, need: Need, threadMm = DEFAULT.threadMm): Item[] {
   const side = Math.ceil((b.ringMm + 80) / 304.8 * 2) / 2, area = side * side, cm = Math.round(side * 30.48), items: Item[] = [];
   items.push({ id: "board", what: `MDF board, ${side} ft by ${side} ft (${cm} cm), 12 mm thick`, why: "A solid board doesn't warp the way a hoop does, and it leaves room for the numbers.", low: Math.round(area * 35 / 10) * 10, high: Math.round(area * 55 / 10) * 10 });
   const packs = Math.ceil(b.count * 1.1 / 300);
   items.push({ id: "nails", what: `${b.count} panel pins, 1 inch, 18 gauge, and ${Math.ceil(b.count / 10)} spare`, why: "Leave about 12 mm of each one showing.", low: 35 * packs, high: 120 * packs });
-  const spools = (m: number) => Math.ceil(m / 800), said = (m: number) => `${(Math.ceil(m / 10) * 10).toLocaleString("en-IN")} m`;
-  const thread = (id: string, name: string, m: number, extra: string) => items.push({ id, what: `${name} polyester sewing thread, ticket 120 (40/2), ${said(m)}`, why: `${spools(m) > 1 ? `That is ${spools(m)} spools of 800 m, so plan ${spools(m) === 2 ? "one join" : `${spools(m) - 1} joins`}. ` : ""}${extra}`, low: Math.ceil(spools(m) / 10) * 340, high: Math.ceil(spools(m) / 10) * 340 });
-  if (need.black) thread("thread", dark ? "White" : "Black", need.black, "Usually sold as a box of ten. One big cone from a local shop can cost less.");
-  if (need.blue) thread("blue", "Blue", need.blue, "Pick the brightest blue you can find. Its price is a guess from black thread.");
-  if (need.yellow) thread("yellow", "Yellow", need.yellow, "Pick the brightest yellow you can find. Its price is a guess from black thread.");
+  const fine = threadMm < .16, spool = fine ? 2500 : 800, spools = (m: number) => Math.ceil(m / spool), said = (m: number) => `${(Math.ceil(m / 10) * 10).toLocaleString("en-IN")} m`;
+  // 100 wt is about 10 grams a kilometre, which works out near 0.12 mm. No Indian listing was found, so the price is a guess from shops abroad.
+  const thread = (id: string, name: string, m: number, extra: string) => items.push({ id, what: fine ? `${name} 100 wt polyester quilting thread, about 0.12 mm, ${said(m)}` : `${name} polyester sewing thread, ticket 120 (40/2), ${said(m)}`, why: `${spools(m) > 1 ? `That is ${spools(m)} spools of ${spool.toLocaleString("en-IN")} m, so plan ${spools(m) === 2 ? "one join" : `${spools(m) - 1} joins`}. ` : ""}${fine ? "Finer than ordinary sewing thread, and it snaps more easily. You may have to order it from abroad, and the price is a guess. " : ""}${extra}`.trim(), low: fine ? spools(m) * 900 : Math.ceil(spools(m) / 10) * 340, high: fine ? spools(m) * 2000 : Math.ceil(spools(m) / 10) * 340 });
+  if (need.black) thread("thread", dark ? "White" : "Black", need.black, fine ? "" : "Usually sold as a box of ten. One big cone from a local shop can cost less.");
+  if (need.blue) thread("blue", "Blue", need.blue, `Pick the brightest blue you can find.${fine ? "" : " Its price is a guess from black thread."}`);
+  if (need.yellow) thread("yellow", "Yellow", need.yellow, `Pick the brightest yellow you can find.${fine ? "" : " Its price is a guess from black thread."}`);
   items.push({ id: "paint", what: `${dark ? "Black" : "White"} matt paint, paper prints, tape and a glue stick`, why: "Paint the board first and let it dry overnight.", low: 100, high: 300 });
   return items;
 }

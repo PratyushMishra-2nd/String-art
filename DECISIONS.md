@@ -59,3 +59,6 @@ The hidden letter, dragging nails, "the left eye starts now", true 3D, winding t
 - **Light thread on a black board is dropped.** We fixed the burnt-out recipe, but light thread can only leave gaps where a face has dark detail. Glasses, beards and darker skin came out poor next to black thread on the same photo. The engine still supports it, and old links still open.
 - **Three versions to choose from:** close up, further back, fine thread.
 - **Films are shared from a second tap.** Phones only open the share sheet straight from a tap, and recording takes about 11 seconds.
+- **One person gets 4,000 lines instead of 3,000.** Darker skin and smiles come out better. It takes about a third longer to wind, so the board set-up also offers a lighter version with 2,600.
+- **Two people get finer thread:** 300 nails, 0.12 mm and up to 8,000 lines. The hidden person is matched 19 times out of 35 instead of 4, and the front person 28. It is a much longer build.
+- **People are drawn in their own skin tone**, not evened out to one grey.

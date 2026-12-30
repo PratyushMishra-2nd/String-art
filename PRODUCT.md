@@ -13,7 +13,7 @@ Delegated: plain TypeScript and HTML built with Bun into static files, a solver 
 
 ## Users
 - Someone who wants a portrait of a person they love, often as a gift, and arrives from a video on a phone. (assumed)
-- Someone building the real object over several evenings, 5 to 9 hours of winding, with both hands busy and the phone a metre away.
+- Someone building the real object over several evenings, about 8 to 14 hours of winding, with both hands busy and the phone a metre away.
 
 ## Product Purpose
 Turn a photo into a portrait made from one thread wound around nails, and get the person all the way to a finished object on the wall. Success is that people recognise the face, share it, and finish building it. It is made for fun, not for money.
@@ -22,7 +22,7 @@ Turn a photo into a portrait made from one thread wound around nails, and get th
 It plans for the board you really made (uneven nails, the wrong count, thread already wound), and the portrait moves while you change it. No rival tried by the council did either.
 
 ## Operating Context
-- The real object: 50 cm ring, 240 nails, about 2,500 lines, about 1 km of black thread, or light thread on a dark board.
+- The real object: 50 cm ring, 240 nails, up to 4,000 lines, about 1.4 km of black thread.
 - Builders work from numbered nails, a printed template and a list of steps, and lose their place, miscount nails and fear mistakes that would not show.
 
 ## Capabilities and Constraints
