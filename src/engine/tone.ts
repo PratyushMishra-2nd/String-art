@@ -6,7 +6,7 @@ type Recipe = { base: number; broad: number; shapes: number; fine: number; /** D
 export const RECIPES: Record<Ground | "two", Recipe> = {
   light: { base: .17, broad: .80, shapes: .90, fine: .70, full: .8, follow: .3 },
   dark: { base: .46, broad: .40, shapes: 1.3, fine: 1.1 }, // light thread burns out quickly, so it starts low; the grey backdrop is what dark hair stands out against
-  two: { base: .62, broad: .15, shapes: .80, fine: .70, full: .8 },
+  two: { base: .47, broad: .50, shapes: .80, fine: .70, full: .8 }, // each face takes its darks from its own hair and shadows; an even grey for both left neither enough room
 };
 const near = (i: number) => i < 0 ? 0 : i >= S ? S - 1 : i;
 /** One pass along rows, turned on its side, so two passes blur both ways. */

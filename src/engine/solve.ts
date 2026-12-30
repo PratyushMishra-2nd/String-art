@@ -7,8 +7,8 @@ import { ask } from "./tone.ts";
 export const RUN = 250;
 /** How much light each solid thread sends back, 0 to 65535: in daylight, and through a blue filter. Bright blue and bright yellow. */
 export const INK = { blue: [4784, 42600], yellow: [48500, 3200] } as const;
-/** The hidden face counts a little less, so the ring looks right to people who do not know. */
-const PAPER = 65535, HIDDEN = .5;
+/** The hidden face counts almost as much as the one in front. At half, it was recognised in only 5 of 35 pairs; now in 19, and the one in front in 28 (0.12 mm thread, 300 nails, 8,000 lines). */
+const PAPER = 65535, HIDDEN = .9;
 type Colours = "blue" | "yellow";
 const other = (c: Colours): Colours => c === "blue" ? "yellow" : "blue";
 

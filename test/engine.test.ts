@@ -56,6 +56,13 @@ test("lips in a dark beard are never asked to be lighter than the skin, and teet
   block(110, 160, 36, 9, 250, 60); for (const ground of ["light", "dark"] as const) { ask({ grey, care }, ground, 1, out); expect(at(128, 164)).toBeGreaterThan(at(128, 80) + 25); }
 });
 
+test("Two Faces: daylight shows the front person and blue light the hidden one, each across the whole face", () => {
+  const kernel = wasmKernel(wasm), look = kernel.tables.look, like = (light: Uint16Array, p: Portrait) => { // how well light and photo agree, in blocks of 6 pixels where the face is
+    const got: number[] = [], want: number[] = []; for (let y = 0; y < 252; y += 6) for (let x = 0; x < 252; x += 6) { let g = 0, w = 0, c = 0; for (let k = 0; k < 36; k++) { const i = (y + (k / 6 | 0)) * 256 + x + k % 6; g += look[light[i]! >> 3]!; w += p.grey[i]!; c += p.care[i]!; } if (c > 36 * 24) { got.push(g); want.push(w); } }
+    const mean = (v: number[]) => v.reduce((s, q) => s + q, 0) / v.length, a = mean(got), b = mean(want); let t = 0, u = 0, v = 0; got.forEach((g, i) => { t += (g - a) * (want[i]! - b); u += (g - a) ** 2; v += (want[i]! - b) ** 2; }); return t / Math.sqrt(u * v); };
+  for (const [front, back] of [["ride", "jemison"], ["jemison", "ride"], ["ride", "lincoln"]] as const) { solver(kernel, "blood")(wish({ portrait: face(front), hidden: face(back), nails: ring(300), threadMm: .12, lines: 8000 })); expect(like(kernel.tables.eye, face(front))).toBeGreaterThan(.82); expect(like(kernel.tables.blue, face(back))).toBeGreaterThan(.75); }
+});
+
 describe("skin", () => {
   const asked = (p: Portrait) => { const out = new Uint8Array(65536); ask(p, "light", 1, out); return out; };
   test("dark skin is asked for much darker than light skin, and teeth in it stay light", () => {
