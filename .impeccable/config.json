@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "src/index.html"
+        ],
+        "createdAt": "2026-12-30T20:02:54.719Z",
+        "reason": "Lead's decision: the flagged shadows are dark, offset drop shadows under the board lying on the floor (0 10px 26px and 0 2px 4px, near-black red), not a light halo"
+      }
+    ]
+  }
+}

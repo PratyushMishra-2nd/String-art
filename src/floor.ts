@@ -26,7 +26,7 @@ export class Floor {
       if (left) { side(x0 + r, H, 3 * H); side(x1 - r, -H, H); } else { side(x1 - r, H, -H); side(x0 + r, 3 * H, H); }
       at = [left ? x0 + r : x1 - r, y1]; out.push(at);
     });
-    go([at[0] + 62, at[1] + 34], [0, 1], 34); this.path = out;
+    const note = this.box(this.words[1]!); go([Math.max(at[0] + 62, note.x + note.w + 16), at[1] + 34], [0, 1], 34); this.path = out;
   }
   point(p: P | null) { this.want = p; }
   /** How much of the line has been drawn, 0 to 1. */
