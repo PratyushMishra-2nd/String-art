@@ -13,7 +13,8 @@ export class Floor {
   /** One unbroken curve. It keeps clear of the words, and goes all the way round each button, crossing itself as a kolam line does. */
   private route() {
     const b = this.box(this.board), R = b.w / 2, cx = b.x + R, cy = b.y + R, wide = cy > this.h * .4 && this.w > this.h, out: P[] = [], H = Math.PI / 2;
-    const angle = wide ? Math.PI * .83 : Math.PI * .3; let at: P = [cx + R * .956 * Math.cos(angle), cy + R * .956 * Math.sin(angle)], heading: P = [Math.cos(angle), Math.sin(angle)]; out.push(at);
+    const one = this.stops[0] && this.box(this.stops[0]), crowded = !!one && this.words.some(e => { const q = this.box(e); return q.y > one.y + one.h && q.x + q.w > one.x + one.w + 24; }); // words to the right, below the button: come in from higher up
+    const angle = !wide ? Math.PI * .3 : crowded ? Math.PI - Math.asin(Math.max(-.5, Math.min(.5, (one!.y + one!.h - 46 - cy) / R))) : Math.PI * .83; let at: P = [cx + R * .956 * Math.cos(angle), cy + R * .956 * Math.sin(angle)], heading: P = [Math.cos(angle), Math.sin(angle)]; out.push(at);
     /** Runs smoothly to `to`, arriving in direction `dir`. */
     const go = (to: P, dir: P, reach = Math.hypot(to[0] - at[0], to[1] - at[1]) * .42) => {
       const p: P = [at[0] + heading[0] * reach, at[1] + heading[1] * reach], q: P = [to[0] - dir[0] * reach, to[1] - dir[1] * reach];
@@ -21,6 +22,7 @@ export class Floor {
     if (!wide) { // down a lane of its own beside the words, and only then across to the first button
       const all = this.words.map(e => this.box(e)), h = all[0]!, x = Math.min(this.w - 13, Math.max(...all.map(q => q.x + q.w)) + 22), top = this.stops[0] ? this.box(this.stops[0]).y : h.y + h.h, low = Math.max(...all.filter(q => q.y + q.h <= top + 1).map(q => q.y + q.h)) - 8;
       go([x, h.y + h.h / 2], [0, 1]); const from = at[1]; if (low > from) for (let i = 1; i <= 20; i++) out.push(at = [x, from + (low - from) * i / 20]); }
+    if (wide && !this.stops.length) go([at[0] + heading[0] * 40, at[1] + 50], [0, 1], 24); // nothing to go round yet: it only hangs from the board
     this.stops.forEach((el, n) => {
       const s = this.box(el), x0 = s.x - 5, x1 = s.x + s.w + 5, y0 = s.y - 5, y1 = s.y + s.h + 5, r = (y1 - y0) / 2, left = n % 2 === 0, way = left ? -1 : 1;
       const side = (x: number, a: number, z: number) => { for (let i = 1; i <= 24; i++) { const t = a + (z - a) * i / 24; out.push([x + r * Math.cos(t), (y0 + y1) / 2 + r * Math.sin(t)]); } };

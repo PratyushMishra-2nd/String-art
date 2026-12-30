@@ -38,7 +38,7 @@ export class Winder {
   }
   show() {
     const S = this.canvas.width, L = this.light, P = this.pixels, dark = this.look?.ground === "dark" && !this.steps;
-    if (this.steps) { const s = this.secret; for (let p = 0, i = 0; p < P.length; p++, i += 3) { const r = L[i]!, g = L[i + 1]!, u = L[i + 2]!, b = u * 1.12; P[p] = 0xff000000 | byte(u + (b - u) * s) << 16 | byte(g + (b * .5 - g) * s) << 8 | byte(r + (b * .33 - r) * s); } }
+    if (this.steps) { const s = this.secret; for (let p = 0, i = 0; p < P.length; p++, i += 3) { const r = L[i]!, g = L[i + 1]!, u = L[i + 2]!, b = u * 1.12; P[p] = 0xff000000 | byte(u + (b - u) * s) << 16 | byte(g + (b * .62 - g) * s) << 8 | byte(r + (b * .45 - r) * s); } }
     else if (!this.look) for (let p = 0; p < P.length; p++) P[p] = (255 - TABLE[Math.min(4096, L[p]! * 4096) | 0]!) << 24 | 0x141210; // ink only, for drawing over something else
     else { const t = dark ? INKS.cream : INKS.black, g = dark ? GROUNDS.dark : GROUNDS.light, map = new Uint32Array(1025); for (let i = 0; i < 1025; i++) { const l = i / 1024, m = (c: 0 | 1 | 2) => byte(t[c] + (g[c] - t[c]) * l); map[i] = 0xff000000 | m(2) << 16 | m(1) << 8 | m(0); } for (let p = 0; p < P.length; p++) { const l = L[p]!; P[p] = map[l >= 1 ? 1024 : l * 1024 | 0]!; } }
     const g = this.canvas.getContext("2d")!; g.putImageData(this.image, 0, 0); g.fillStyle = dark ? "#b9b2a6" : "#3a3633"; for (const [x, y] of this.at) { g.beginPath(); g.arc(x, y, Math.max(.6, S / 420), 0, 7); g.fill(); }
