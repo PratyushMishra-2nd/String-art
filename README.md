@@ -8,7 +8,9 @@
 
 <img src="docs/img/wind.webp" width="900" alt="A photo of the painting Girl with a Pearl Earring is chosen, and a single black thread winds between nails until her face appears">
 
-Your photo never leaves your device. No account, no server, no upload.
+### [▶ Try it with a photo](https://pratyushmishra-2nd.github.io/String-art/)
+
+Your photo never leaves your device. No account, no upload. The first portrait downloads about 7 MB.
 
 </div>
 
@@ -41,7 +43,7 @@ It is made for real hands and real mistakes:
 - **Give it away:** a film of the thread winding, a picture, or a link that unwraps itself.
 - **Private by design:** the page is blocked from connecting anywhere else, and the build screens keep working offline.
 
-## Try it
+## Run it yourself
 
 You need [Bun](https://bun.sh).
 
