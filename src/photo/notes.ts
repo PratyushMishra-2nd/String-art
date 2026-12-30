@@ -22,5 +22,5 @@ export function judge(m: Measure): string[] {
   if (m.eyes < .55 && m.glasses > .09) o.push(say.hidden); else if (m.eyes < limits.eyes) o.push(say.shadow);
   if (m.uneven > limits.uneven) o.push(say.side); if (m.burnt > limits.burnt) o.push(say.burnt); if (m.fine < limits.fine) o.push(say.blurry); return o;
 }
-/** Black thread on white suits every photo at least as well, with two exceptions in 47. White thread on black keeps up only with a closed mouth, no glasses and no strong beard or moustache; elsewhere it loses smiles. */
-export const suits = (m: Measure): "light" | "both" => m.gap < .03 && m.glasses < .01 && m.beard > .85 && m.beard < 1.1 ? "both" : "light";
+/** Black thread on white is the safe choice: no face failed on it. White on black holds up with a closed mouth, no glasses and no strong beard; elsewhere it often loses the smile. See council/1-prep.md. */
+export const suits = (m: Measure): "light" | "both" => m.gap < .012 && m.glasses < .01 && m.beard > .85 && m.beard < 1.1 ? "both" : "light";
