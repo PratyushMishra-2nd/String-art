@@ -26,6 +26,7 @@ export function setup(m: Make, note = "", open = false) {
     p(`A ${cm} cm ring of ${b.count} nails on a solid board, wound with ${m.two ? "blue and yellow" : m.dark ? "white" : "black"} sewing thread.`, "m-lead"),
     h("dl.m-facts", {}, h("div", {}, h("dt", {}, "Winding"), h("dd", {}, span(n * lo, n * hi)), h("dd.m-sub", {}, `${num(n)} lines, an evening at a time`)), h("div", {}, h("dt", {}, "Nailing"), h("dd", {}, span(b.count * 22.5, b.count * 45)), h("dd.m-sub", {}, "a guess, at a steady pace")), h("div", {}, h("dt", {}, "Thread"), h("dd", {}, `${num(Math.ceil(all / 10) * 10)} m`), h("dd.m-sub", {}, `with ${Math.round((SPARE - 1) * 100)}% spare`)), h("div", {}, h("dt", {}, "Cost"), h("dd", {}, `₹${num(Math.round(low / 50) * 50)} to ${num(Math.round(high / 50) * 50)}`), h("dd.m-sub", {}, "an estimate"))),
     m.two && p("Two Faces has only been tried on a screen. Nobody has wound it in real blue and yellow thread yet, so try a small patch first.", "m-warn"),
+    p("The real one will look darker than this picture, because the threads cast shade on the board. Light from the front helps."),
     h("div.m-go", {}, next), change_, list, h("label.m-name", {}, h("span", {}, "Who is it? Printed on your sheets"), name), s.noPhoto && p("This build came back from printed codes. The photo isn't in them, so any new plan aims for the drawing instead."),
     link("Save this build as a file", () => void import("./safe.ts").then(x => x.file(m)))] };
   m.show(view);
