@@ -1,0 +1,11 @@
+{
+  "name": "string-art",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun tools/build.ts",
+    "serve": "bun tools/build.ts && bun tools/serve.ts",
+    "check": "tsc --noEmit",
+    "test": "bun test"
+  }
+}
