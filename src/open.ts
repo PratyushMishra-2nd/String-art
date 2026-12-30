@@ -73,7 +73,7 @@ function who() { const s = shot!; screen("Who is it?", h("div", { class: `picks 
 // ---- 2. choose ----
 async function choose() {
   const s = shot!, near = await frame(s.image, s.face, s.crop); if (shot !== s) return; s.crop ??= cropOf(near); photoOver(near); kind = KINDS[0]!; hidden = null; wish = wishFor(kind, near);
-  const advice = s.notes.filter(n => !/two people|several people/i.test(n))[0], made = new Map<string, { wish: Wish; plan: Plan }>(), size = (m: { wish: Wish; plan: Plan }) => `${count(m.plan.path.length - 1)} lines, ${count(Math.round(length(m.plan, m.wish)))} metres of thread`, measure = note("\u00a0"); measure.dataset.say = "";
+  const advice = s.face ? s.face.notes?.[0] : s.notes[0], made = new Map<string, { wish: Wish; plan: Plan }>(), size = (m: { wish: Wish; plan: Plan }) => `${count(m.plan.path.length - 1)} lines, ${count(Math.round(length(m.plan, m.wish)))} metres of thread`, measure = note("\u00a0"); measure.dataset.say = "";
   const picks = KINDS.map(k => h("button", { class: `pick ${k.ground}`, type: "button", "aria-pressed": k === kind, disabled: true, onclick: () => { const m = made.get(k.key); if (!m) return; kind = k; wish = m.wish; plan = m.plan; say(size(m)); picks.forEach((b, i) => b.setAttribute("aria-pressed", String(KINDS[i] === k))); photoOver(m.wish.portrait); void put(m.plan, m.wish, true); } }, h("canvas"), k.name));
   screen(s.face ? "Which one is them?" : "Which one do you like?", h("div", { class: "picks" }, ...picks), measure, advice ? note(advice, "advice") : null, h("div", { class: "ways" }, loop("This one", fix)), h("div", { class: "row" }, compare(), text("Another photo", pick)));
   let first = true; for (const [i, k] of KINDS.entries()) {
