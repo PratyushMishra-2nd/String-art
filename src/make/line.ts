@@ -12,11 +12,13 @@ export class Line {
   /** Draws the line for a screen. `pull` draws it in from the board, for a change of screen. */
   set(route: Route, pull = false) { this.route = route; this.layout(); this.grow = 1; if (pull && !this.still) { this.grow = 0; this.pulled = performance.now(); this.wake(700); } this.draw(); }
   layout() {
-    const w = this.home.clientWidth, hh = this.home.scrollHeight, d = Math.min(2, devicePixelRatio || 1); this.canvas.style.height = `${hh}px`;
+    this.canvas.style.height = "0"; const w = this.home.clientWidth, hh = this.home.scrollHeight, d = Math.min(2, devicePixelRatio || 1); this.canvas.style.height = `${hh}px`;
     if (w !== this.w || hh !== this.h || this.canvas.width !== Math.round(w * d)) { this.w = w; this.h = hh; this.canvas.width = Math.round(w * d); this.canvas.height = Math.round(hh * d); this.g.setTransform(d, 0, 0, d, 0, 0); }
     this.keep = [...this.words()].map(e => this.box(e)).filter(b => b.w && b.h); this.path = this.plan();
-    if (this.route.spool || !this.path.length) this.rope = []; else { const [x, y] = this.path.at(-1)!; this.rope = Array.from({ length: 13 }, (_, i) => ({ x: x - i * .5, y: y + i * 5, px: x - i * .5, py: y + i * 5 })); for (let i = 0; i < 40; i++) this.swing(); }
+    if (this.route.spool || !this.path.length || !this.free) this.rope = []; else { const [x, y] = this.path.at(-1)!; this.rope = Array.from({ length: 13 }, (_, i) => ({ x: x - i * .5, y: y + i * 5, px: x - i * .5, py: y + i * 5 })); for (let i = 0; i < 40; i++) this.swing(); }
   }
+  /** Nothing to read below the last stop, so the end can hang loose there. */
+  private get free() { const s = this.route.stops.at(-1); if (!s) return false; const b = this.box(s), foot = b.y + b.h; return !this.keep.some(k => k.y > foot - 4 && k.y < foot + 90 && k.x < b.x + b.w); }
   /** One unbroken curve. It keeps to the clear side of the words and goes all the way round each stop, crossing itself as a kolam line does. */
   private plan(): P[] {
     const { stops, nail, spool } = this.route, b = this.box(this.board), R = b.w / 2, cx = b.x + R, cy = b.y + R; if (!stops.length || !b.w) return []; const first = this.box(stops[0]!), wide = first.x + first.w < b.x + 20, out: P[] = [];
@@ -26,20 +28,25 @@ export class Line {
       const n = Math.max(2, Math.ceil(Math.abs(turn) * 24)); for (let i = 0; i <= n; i++) { const a = from + turn * i / n; out.push([cx + rim * Math.cos(a), cy + rim * Math.sin(a)]); } at = out.at(-1)!; const s = Math.sign(turn) || 1; heading = [-Math.sin(angle) * s, Math.cos(angle) * s]; if (wide ? heading[0] > 0 : heading[1] < 0) heading = [Math.cos(angle), Math.sin(angle)];
     } else { at = [cx + R * .956 * Math.cos(angle), cy + R * .956 * Math.sin(angle)]; heading = [Math.cos(angle), Math.sin(angle)]; out.push(at); }
     const go = (to: P, dir: P, reach = Math.hypot(to[0] - at[0], to[1] - at[1]) * .42, end = reach) => { const p: P = [at[0] + heading[0] * reach, at[1] + heading[1] * reach], q: P = [to[0] - dir[0] * end, to[1] - dir[1] * end]; for (let i = 1; i <= 36; i++) { const t = i / 36, u = 1 - t, f = (k: 0 | 1) => u * u * u * at[k] + 3 * u * u * t * p[k] + 3 * u * t * t * q[k] + t * t * t * to[k]; out.push([f(0), f(1)]); } at = to; heading = dir; };
-    if (!wide) { const side = this.w - 13, low = first.y - 18; if (low - at[1] > 60) { go([side, Math.min(low, at[1] + 90)], [0, 1], 40); if (low > at[1]) go([side, low], [0, 1]); } }
+    const side = wide ? Math.min(b.x - 14, this.box(stops[0]!.closest(".m-panel") ?? stops[0]!).x + this.box(stops[0]!.closest(".m-panel") ?? stops[0]!).w + 16) : this.w - (spool ? 7 : 13); if (!wide) { const low = spool ? first.y + first.h - 34 : first.y - 18; if (low - at[1] > 60) { go([side, Math.min(low, at[1] + 90)], [0, 1], 40); if (low > at[1]) go([side, low], [0, 1]); } }
+    else if (spool) go([side - 8, first.y + first.h + 5], [-1, 0], undefined, 40); // under the buttons, not through their names
+    else if (first.y - at[1] > 150) { go([side, at[1] + 110], [0, 1], 60); go([side, first.y - 8], [0, 1]); }
     stops.forEach((el, n) => {
-      const s = this.box(el), x0 = s.x - 5, x1 = s.x + s.w + 5, y0 = s.y - 5, y1 = s.y + s.h + 5, r = (y1 - y0) / 2, left = n % 2 === 0, way = left ? -1 : 1, side = (x: number, a: number, z: number) => { for (let i = 1; i <= 24; i++) { const t = a + (z - a) * i / 24; out.push([x + r * Math.cos(t), (y0 + y1) / 2 + r * Math.sin(t)]); } };
-      const near = Math.abs(at[0] - (left ? x1 - r : x0 + r)); go([left ? x1 - r : x0 + r, y1], [way, 0], n ? r * 2.2 : wide ? undefined : Math.min(first.h + 24, near + 60), n ? r * 2.2 : wide ? undefined : Math.max(20, near * .7));
-      if (left) { side(x0 + r, H, 3 * H); side(x1 - r, -H, H); } else { side(x1 - r, H, -H); side(x0 + r, 3 * H, H); } at = [left ? x0 + r : x1 - r, y1]; out.push(at);
+      const s = this.box(el), x0 = s.x - 5, x1 = s.x + s.w + 5, y0 = s.y - 5, y1 = s.y + s.h + 5, r = (y1 - y0) / 2, left = n % 2 === 0 || !(stops[n - 1] && this.box(stops[n - 1]!).y + this.box(stops[n - 1]!).h > s.y - 90), way = left ? -1 : 1, arc = (x: number, a: number, z: number) => { for (let i = 1; i <= 24; i++) { const t = a + (z - a) * i / 24; out.push([x + r * Math.cos(t), (y0 + y1) / 2 + r * Math.sin(t)]); } };
+      const below = stops[n + 1] && this.box(stops[n + 1]!).y - y1 > 90, close = !!n && this.box(stops[n - 1]!).y + this.box(stops[n - 1]!).h > y0 - 90;
+      const near = Math.abs(at[0] - (left ? x1 - r : x0 + r)); go([left ? x1 - r : x0 + r, y1], [way, 0], close ? r * 2.2 : spool && !wide ? 30 : wide && !n && heading[1] < .5 ? undefined : Math.min(s.h + 24, near + 60), close ? r * 2.2 : wide && !n && heading[1] < .5 ? undefined : Math.max(20, near * .7));
+      if (below) { // the next stop is far down the page: over the top, and back out to the clear side
+        arc(x0 + r, H, 3 * H); at = [x1 - r, y0]; heading = [1, 0]; out.push(at); const y = this.box(stops[n + 1]!).y - 18; go([side, y1 + 44], [0, 1], Math.max(20, (side - at[0]) * .8), 44); go([side, y], [0, 1]); return; }
+      if (left) { arc(x0 + r, H, 3 * H); arc(x1 - r, -H, H); } else { arc(x1 - r, H, -H); arc(x0 + r, 3 * H, H); } at = [left ? x0 + r : x1 - r, y1]; out.push(at);
     });
-    if (spool) { const s = this.box(spool.at); go([s.x + s.w / 2, s.y + 5], [0, 1], Math.min(46, Math.abs(s.x - at[0]) + 20), Math.max(12, (s.y - at[1]) * .8)); } else { const s = this.box(stops.at(-1)!), left = stops.length % 2 === 1; go([left ? Math.max(10, s.x - 12) : Math.min(this.w - 14, s.x + s.w + 12), at[1] + 26], [0, 1], 26); }
+    if (spool) { const s = this.box(spool.at); go([s.x + s.w / 2, s.y + 5], [0, 1], Math.min(46, Math.abs(s.x - at[0]) + 20), Math.max(12, (s.y - at[1]) * .8)); } else { const s = this.box(stops.at(-1)!), left = at[0] < s.x + s.w / 2, clear = this.free; go([left ? clear ? Math.max(10, s.x - 12) : Math.max(wide ? s.x - 16 : 9, Math.min(9, s.x)) : Math.min(this.w - 14, s.x + s.w + 12), at[1] + 26], [0, 1], 26); }
     return out;
   }
   private wake(ms = 1800) { this.busy = performance.now() + ms; if (!this.raf && !this.still) this.raf = requestAnimationFrame(this.frame); }
   private frame = (now: number) => { this.raf = 0; if (this.grow < 1) { const k = Math.min(1, Math.max(0, (now - this.pulled) / 650)); this.grow = 1 - (1 - k) ** 3; } this.swing(); this.draw(); if (now < this.busy || this.grow < 1) this.raf = requestAnimationFrame(this.frame); };
   private swing() {
     const N = this.rope; if (!N.length) return; const [ax, ay] = this.path.at(-1)!, LEN = 5.2; for (const p of N) { const x = p.x, y = p.y; p.x += (p.x - p.px) * .93; p.y += (p.y - p.py) * .93 + .16; p.px = x; p.py = y; }
-    if (this.want) { const e = N.at(-1)!; e.x += (this.want[0] - e.x) * .08; e.y += (this.want[1] - e.y) * .08; }
+    if (this.want && this.want[1] > ay - 14) { const e = N.at(-1)!; e.x += (this.want[0] - e.x) * .08; e.y += (this.want[1] - e.y) * .08; }
     for (let k = 0; k < 8; k++) { N[0]!.x = ax; N[0]!.y = ay; for (let i = 1; i < N.length; i++) { const a = N[i - 1]!, b = N[i]!, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, m = (d - LEN) / d / 2; if (i > 1) { a.x += dx * m; a.y += dy * m; } b.x -= dx * m * (i > 1 ? 1 : 2); b.y -= dy * m * (i > 1 ? 1 : 2); } }
   }
   draw() {

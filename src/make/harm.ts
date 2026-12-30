@@ -1,5 +1,6 @@
 // Does it show? Draws a build small and blurred, as the eye has it from across a room, and compares two of them.
-import type { Nail, Portrait } from "../engine/contract.ts";
+import type { Ground, Nail, Portrait } from "../engine/contract.ts";
+import { ask } from "../engine/tone.ts";
 import type { Line } from "./lines.ts";
 
 const S = 160, OUT = 64;
@@ -25,10 +26,14 @@ export function apart(a: Uint8Array, b: Uint8Array) {
   return { all: Math.sqrt(sum / count), worst };
 }
 
-/** A stand-in for the photo when only the printed codes are left: the drawing itself, seen from across the room. */
-export function portraitOf(nails: Nail[], lines: Line[], threadPerBoard: number, dark: boolean): Portrait {
-  const n = 256, small = glance(nails, lines, threadPerBoard, 128, 1.6), grey = new Uint8Array(n * n), care = new Uint8Array(n * n);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = small[(y >> 1) * 128 + (x >> 1)]!, d = Math.hypot(x - n / 2, y - n / 2) / n; grey[y * n + x] = dark ? 255 - v : v; care[y * n + x] = d < .3 ? 200 : d < .47 ? 110 : 20; }
+/**
+ * A stand-in for the photo when only the printed codes are left. The engine reshapes a photo's tones before it draws,
+ * so this looks for the photo that would be reshaped into the drawing we have.
+ */
+export function portraitOf(nails: Nail[], lines: Line[], threadPerBoard: number, kind: Ground | "two"): Portrait {
+  const n = 256, small = glance(nails, lines, threadPerBoard, 128, 1), want = new Float32Array(n * n), grey = new Uint8Array(n * n), care = new Uint8Array(n * n), got = new Uint8Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = small[(y >> 1) * 128 + (x >> 1)]! / 255, d = Math.hypot(x - n / 2, y - n / 2) / n, i = y * n + x; want[i] = 255 * (kind === "dark" ? Math.max(0, 1 - v ** 2.2) ** (1 / 2.2) : v); care[i] = d < .3 ? 34 : d < .47 ? 22 : 6; }
+  const now = want.slice(); for (let k = 0; k < 12; k++) { for (let i = 0; i < grey.length; i++) grey[i] = Math.max(0, Math.min(255, now[i]!)); ask({ grey, care }, kind, 1, got); for (let i = 0; i < grey.length; i++) now[i] = Math.max(-40, Math.min(295, now[i]! + .7 * (want[i]! - got[i]!))); }
   return { grey, care };
 }
 /** Whether anyone would see it from across a room. One wrong nail comes to about 2 at its worst spot; 150 lines wound 7 nails off come to 12. */
