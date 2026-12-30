@@ -23,7 +23,8 @@ export class Shell {
   settle = () => { this.tick ||= requestAnimationFrame(() => { this.tick = 0; this.label(); this.line.set(this.route); }); };
   private label() { this.over.style.setProperty("--px", `${1000 / (this.board.clientWidth || 1000)}`); }
   show(v: View) {
-    const fresh = this.el.dataset.view !== v.name; this.el.dataset.view = v.name; const next = [v.title && h("h1", { tabindex: -1 }, v.title), ...v.body].filter((k): k is Node => !!k), now = [...this.panel.childNodes]; if (fresh || now.length !== next.length) this.panel.replaceChildren(...next); else next.forEach((k, i) => { if (now[i] !== k) now[i]!.replaceWith(k); }); // what is still the same stays in the page, so a button under the pointer does not flash this.over.replaceChildren(...v.over ?? []); this.board.classList.toggle("numbered", !!v.over?.some(e => e.querySelector?.("text") && !e.classList.contains("m-tile"))); this.route = { stops: v.go, nail: v.nail, spool: v.spool }; this.label();
+    // What is still the same stays in the page, so a button under the pointer does not flash.
+    const fresh = this.el.dataset.view !== v.name; this.el.dataset.view = v.name; const next = [v.title && h("h1", { tabindex: -1 }, v.title), ...v.body].filter((k): k is Node => !!k), now = [...this.panel.childNodes]; if (fresh || now.length !== next.length) this.panel.replaceChildren(...next); else next.forEach((k, i) => { if (now[i] !== k) now[i]!.replaceWith(k); }); this.over.replaceChildren(...v.over ?? []); this.board.classList.toggle("numbered", !!v.over?.some(e => e.querySelector?.("text") && !e.classList.contains("m-tile"))); this.route = { stops: v.go, nail: v.nail, spool: v.spool }; this.label();
     if (fresh) { scrollTo({ top: 0 }); this.line.set(this.route, true); (v.focus ?? this.panel.querySelector<HTMLElement>("h1"))?.focus({ preventScroll: true }); } else this.line.set(this.route);
   }
   /** Changes only what the line does, when the screen itself stays. */
