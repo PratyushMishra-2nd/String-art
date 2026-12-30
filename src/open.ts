@@ -41,7 +41,7 @@ const say = (words: string) => { const p = panel.querySelector<HTMLElement>("[da
 // ---- the design ----
 type Kind = { key: string; name: string; ground: Ground; wide?: boolean; nails: number; threadMm: number; lines: number };
 const KINDS: Kind[] = [
-  { key: "light", name: "Black thread", ground: "light", nails: NAILS, threadMm: .2, lines: LINES }, { key: "dark", name: "Light thread", ground: "dark", nails: NAILS, threadMm: .2, lines: LINES },
+  { key: "light", name: "Close up", ground: "light", nails: NAILS, threadMm: .2, lines: LINES },
   { key: "wide", name: "Further back", ground: "light", wide: true, nails: NAILS, threadMm: .2, lines: LINES }, { key: "fine", name: "Fine thread", ground: "light", nails: 300, threadMm: .12, lines: 6000 } ];
 type Shot = { image: ImageBitmap; face: Found | null; faces: Found[]; notes: string[]; crop: Crop | null };
 let shot: Shot | null = null, kind = KINDS[0]!, wish: Wish | null = null, plan: Plan | null = null, hidden: { portrait: Portrait } | null = null, named = "";
@@ -59,7 +59,7 @@ const fail = (e: unknown, back: () => void) => { console.error(e); screen("That 
 async function home(first = false) {
   if (!first) { shot = null; wish = null; plan = null; hidden = null; const w = { ground: "light" as const, nails: circle(opening.nails), threadMm: .2 }; screen("One thread. Someone you love.", h("div", { class: "ways" }, loop("Choose a photo", pick), loop("Use my camera", camera, true)), note("Your photo stays on this device.")); void put({ path: opening.path } as Plan, w, true); }
   else { $("photo").onclick = pick; $("camera").onclick = camera; }
-  const saved = await savedBuilds().catch(() => []); if (saved.length && panel.querySelector(".loop") && !shot) { panel.append(h("div", { class: "row" }, ...saved.slice(0, 2).map(s => text(`Carry on with ${(s as { name?: string }).name || "your build"}`, () => make({ saved: s }))))); lead(); }
+  const saved = await savedBuilds().catch(() => []); if (panel.querySelector(".loop.second") && !shot) { panel.append(h("div", { class: "row" }, ...saved.slice(0, 2).map(s => text(`Carry on with ${(s as { name?: string }).name || "your build"}`, () => make({ saved: s }))), saved.length ? null : text("I have a saved build", () => { leave?.(); leave = null; $("open").hidden = true; $("make").hidden = false; bringBack($("make"), engine, back); }))); lead(); }
 }
 let chosen: (f: File) => void = begin;
 function pick() { void warm().catch(() => {}); chosen = begin; file.value = ""; file.click(); }

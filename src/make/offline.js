@@ -10,7 +10,7 @@ async function keep(first) {
     const url = new URL(todo.pop(), self.registration.scope); url.hash = ""; if (url.origin !== location.origin || !url.href.startsWith(self.registration.scope) || seen.has(url.href)) continue; seen.add(url.href);
     try {
       const r = await fetch(url.href); if (!r.ok) continue; await cache.put(url.href, r.clone());
-      if (/javascript|css|html/.test(r.headers.get("content-type") ?? "")) for (const m of (await r.text()).matchAll(/["'(`]((?:\.{0,2}\/)?[\w./-]+\.(?:js|css|wasm|woff2|png|json|onnx|tflite|bin))["')`]/g)) { todo.push(new URL(m[1], url.href).href); todo.push(new URL(m[1], self.registration.scope).href); }
+      if (/javascript|css|html/.test(r.headers.get("content-type") ?? "")) for (const m of (await r.text()).matchAll(/["'(`]((?:\.{0,2}\/)?[\w./-]+\.(?:js|css|wasm|woff2|png|json|onnx|tflite|task|bin))["')`]/g)) { todo.push(new URL(m[1], url.href).href); todo.push(new URL(m[1], self.registration.scope).href); }
     } catch { /* offline, or not a file: what is already kept stays */ }
   }
 }
@@ -20,6 +20,7 @@ self.addEventListener("fetch", e => {
     const cache = await caches.open(STORE), had = await cache.match(r, { ignoreSearch: r.mode === "navigate" }) ?? (r.mode === "navigate" ? await cache.match(self.registration.scope) : undefined);
     const net = fetch(r).then(a => { if (a.ok && a.status === 200) void cache.put(r, a.clone()).catch(() => {}); return a; });
     if (r.mode === "navigate") { try { return await Promise.race([net, new Promise((_, no) => setTimeout(no, had ? 3000 : 60000))]); } catch { return had ?? Response.error(); } }
-    if (had) { net.catch(() => {}); return had; } return net;
+    // a name with a hash in it never changes; anything else could be from an older version of the app, so ask first
+    if (had && /-[a-z0-9]{8}\.\w+$/.test(url.pathname)) { net.catch(() => {}); return had; } try { return await net; } catch { return had ?? Response.error(); }
   })());
 });

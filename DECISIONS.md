@@ -53,3 +53,9 @@ The hidden letter, dragging nails, "the left eye starts now", true 3D, winding t
 - The error to minimise and the tone range (speed, round 2).
 - Face finding, background and tone preparation (prep).
 - The numbers and the tech get their own critic once those are in.
+
+## Changed on the night of 31 December
+
+- **Light thread on a black board is dropped.** We fixed the burnt-out recipe, but light thread can only leave gaps where a face has dark detail. Glasses, beards and darker skin came out poor next to black thread on the same photo. The engine still supports it, and old links still open.
+- **Three versions to choose from:** close up, further back, fine thread.
+- **Films are shared from a second tap.** Phones only open the share sheet straight from a tap, and recording takes about 11 seconds.

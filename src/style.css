@@ -33,7 +33,7 @@ h1 { white-space: nowrap; } h1 span { display: block; } h2:focus { outline: 0; }
 .text:hover { text-decoration-thickness: 3px; } .text[aria-pressed=true] { background: var(--flour); color: var(--floor-deep); text-decoration: none; border-radius: 22px; padding-inline: 16px; }
 .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; }
 
-.picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: 100%; }
+.picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; width: 100%; }
 .pick { appearance: none; border: 0; background: none; padding: 4px 0; display: grid; gap: 7px; justify-items: center; align-content: start; font-size: .95rem; line-height: 1.1; font-weight: 520; }
 .picks.people { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; } .people .pick { width: min(42%, 150px); } .people.many .pick { width: 21%; }
 .pick canvas { width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--board); outline: 3px solid transparent; outline-offset: 3px; transition: outline-color .2s; }
