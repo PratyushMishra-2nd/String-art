@@ -2,10 +2,10 @@
 // Asking for an even weave of middle grey, with features carved out of it, keeps eyes and smiles. Why and how well: council/1-speed.md, round 2.
 import type { Ground, Portrait } from "./contract.ts";
 const S = 256, N = S * S;
-type Recipe = { base: number; broad: number; shapes: number; fine: number; /** Only spots this bright in the photo may be brightened in full. */ full?: number; };
+type Recipe = { base: number; broad: number; shapes: number; fine: number; /** Dark thread only: spots at least this bright in the photo may be brightened in full. */ full?: number; };
 export const RECIPES: Record<Ground | "two", Recipe> = {
   light: { base: .42, broad: .40, shapes: .90, fine: .70, full: .8 },
-  dark: { base: .635, broad: .25, shapes: .60, fine: .45 },
+  dark: { base: .46, broad: .40, shapes: 1.3, fine: 1.1 }, // light thread burns out quickly, so it starts low; the grey backdrop is what dark hair stands out against
   two: { base: .62, broad: .15, shapes: .80, fine: .70, full: .8 },
 };
 const near = (i: number) => i < 0 ? 0 : i >= S ? S - 1 : i;
@@ -32,8 +32,8 @@ export function ask(p: Portrait, kind: Ground | "two", contrast: number, target:
   const r = RECIPES[kind], { t, wide, mid, thin } = layers(p.grey), own = skin(p);
   for (let i = 0; i < N; i++) {
     const g = t[i]!; let d = contrast * (r.shapes * (g - mid[i]!) + r.fine * (g - thin[i]!)); if (r.full && d > 0) d *= Math.min(1, Math.max(.25, g / r.full));
-    let v = r.base + r.broad * wide[i]! + d; const most = r.base + r.broad * g + 1.2 * Math.max(0, g - own); // lips in a dark beard are lighter than the beard but not than the skin
-    if (d > 0 && v > most) v = Math.max(most, v - d);
+    let v = r.base + r.broad * wide[i]! + d; const most = r.base + r.broad * g + 1.2 * Math.max(0, g - own); // lips in a dark beard are lighter than the beard but not than the skin; light thread needs those highlights, so the dark board has no such limit
+    if (r.full && d > 0 && v > most) v = Math.max(most, v - d);
     target[i] = Math.round(255 * Math.min(1, Math.max(.12, v)));
   }
 }

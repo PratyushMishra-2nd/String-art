@@ -22,8 +22,8 @@ export function geometry(at: Spot[], lines: Int32Array) {
 }
 /** How much of a pixel one thread covers, 1024 to a whole pixel. */
 export const cover = (threadMm: number, boardMm: number) => { const c = Math.round(threadMm * S / boardMm * 1024); if (!(c >= 1)) throw new Error("the thread or board size is wrong"); return Math.min(c, 4096); };
-/** How light a spot looks, 0 to 4080, for each amount of thread on it. Black thread on a light board, or light thread on a dark one. */
-export function shade(look: Int32Array, ground: Ground) { for (let d = 0; d < 8192; d++) { const gone = Math.exp(-d / 1024); look[d] = Math.round(4080 * (ground === "dark" ? .02 + .83 * (1 - gone) : .02 + .98 * gone) ** (1 / 2.2)); } }
+/** How light a spot looks, 0 to 4080, for each amount of thread on it. Black thread on a light board, or light thread on a dark one, as bright as the cream and the board in src/thread.ts. */
+export function shade(look: Int32Array, ground: Ground) { for (let d = 0; d < 8192; d++) { const gone = Math.exp(-d / 1024); look[d] = Math.round(4080 * (ground === "dark" ? .011 + .812 * (1 - gone) : .02 + .98 * gone) ** (1 / 2.2)); } }
 /** The same for two colours, where the solver keeps light itself, 0 to 65535. */
 export function plainLight(look: Int32Array) { for (let l = 0; l < 8192; l++) look[l] = Math.round(4080 * (l / 8191) ** (1 / 2.2)); }
 

@@ -52,8 +52,14 @@ describe("a plan can be wound", () => {
 test("lips in a dark beard are never asked to be lighter than the skin, and teeth still are", () => {
   const grey = new Uint8Array(65536).fill(115), care = new Uint8Array(65536).fill(10), out = new Uint8Array(65536), block = (x: number, y: number, w: number, h: number, g: number, c: number) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { grey[j * 256 + i] = g; care[j * 256 + i] = c; } }, at = (x: number, y: number) => out[y * 256 + x]!;
   block(70, 40, 116, 180, 170, 30); block(80, 140, 96, 70, 30, 30); block(110, 160, 36, 9, 150, 60);
-  for (const ground of ["light", "dark"] as const) { ask({ grey, care }, ground, 1, out); expect(at(128, 164)).toBeGreaterThan(at(90, 180)); expect(at(128, 164)).toBeLessThanOrEqual(at(128, 80)); }
+  for (const ground of ["light", "two"] as const) { ask({ grey, care }, ground, 1, out); expect(at(128, 164)).toBeGreaterThan(at(90, 180)); expect(at(128, 164)).toBeLessThanOrEqual(at(128, 80)); }
   block(110, 160, 36, 9, 250, 60); for (const ground of ["light", "dark"] as const) { ask({ grey, care }, ground, 1, out); expect(at(128, 164)).toBeGreaterThan(at(128, 80) + 25); }
+});
+
+test("a light-thread portrait does not burn out: most of the face keeps room above it, and hair is much darker than skin", () => {
+  const kernel = wasmKernel(wasm), p = face("jemison"); solver(kernel, "blood")(wish({ portrait: p, ground: "dark", nails: ring(300), threadMm: .12, lines: 6000 }));
+  const seen = (keep: (i: number) => boolean) => { let s = 0, n = 0; for (let i = 0; i < 65536; i++) if (p.care[i]! > 0 && keep(i)) { s += kernel.tables.look[Math.min(8191, kernel.tables.dark[i]!)]! / 4080; n++; } return s / n; }, skin = seen(i => p.care[i]! >= 25 && p.grey[i]! > 150), hair = seen(i => p.care[i]! < 15 && p.grey[i]! < 40);
+  expect(skin).toBeLessThan(.8); expect(skin - hair).toBeGreaterThan(.12);
 });
 
 describe("when something is wrong", () => {
