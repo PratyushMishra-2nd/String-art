@@ -80,7 +80,7 @@ export class Make {
 
   // ---- moving between screens
   private way(now: Stage) {
-    const at = STAGES.findIndex(([k]) => k === now), reach = Math.max(at, STAGES.findIndex(([k]) => k === this.s.stage)); this.shell.top.replaceChildren(h("button.m-leave", { type: "button", onclick: () => this.close() }, "Close"), h("nav.m-way", { "aria-label": "Steps" }, h("ol", {}, ...STAGES.map(([k, say], i) => h("li", { class: i < at ? "past" : i === at ? "now" : "" }, h("button", { type: "button", disabled: i > reach, "aria-current": i === at ? "step" : null, onclick: () => i !== at && this.go(k) }, say))))));
+    if (now === "end") return this.shell.top.replaceChildren(h("button.m-leave", { type: "button", onclick: () => this.close() }, "Close")); const at = STAGES.findIndex(([k]) => k === now), reach = Math.max(at, STAGES.findIndex(([k]) => k === this.s.stage)); this.shell.top.replaceChildren(h("button.m-leave", { type: "button", onclick: () => this.close() }, "Close"), h("nav.m-way", { "aria-label": "Steps" }, h("ol", {}, ...STAGES.map(([k, say], i) => h("li", { class: i < at ? "past" : i === at ? "now" : "" }, h("button", { type: "button", disabled: i > reach, "aria-current": i === at ? "step" : null, onclick: () => i !== at && this.go(k) }, say))))));
   }
   show(v: View) { this.shell.show(v); }
   go(to: Stage) {

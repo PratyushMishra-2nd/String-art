@@ -12,13 +12,13 @@ export type View = {
 };
 export class Shell {
   readonly el: HTMLElement; readonly canvas = h<HTMLCanvasElement>("canvas.m-picture", { role: "img" }); readonly over = s("svg", { class: "m-over", viewBox: "0 0 1000 1000", "aria-hidden": "true" }); readonly board = h("div.m-board", {}, this.canvas); readonly panel = h("section.m-panel"); readonly top = h("header.m-top"); readonly live = h("p.m-live", { "aria-live": "polite" });
-  readonly line: Line; private see = new ResizeObserver(() => this.settle()); private tick = 0; private route: Route = { stops: [] };
+  readonly line: Line; private see = new ResizeObserver(() => this.settle()); private said = new MutationObserver(() => this.settle()); private tick = 0; private route: Route = { stops: [] };
   constructor(readonly root: HTMLElement) {
     this.board.append(this.over); const floor = h<HTMLCanvasElement>("canvas.m-floor", { "aria-hidden": "true" }); this.el = h("div.make", {}, floor, this.top, this.board, this.panel, this.live); root.append(this.el);
     this.line = new Line(floor, this.el, this.board, () => this.el.querySelectorAll(".m-top > *, .m-panel h1, .m-panel h2, .m-panel p, .m-panel li, .m-panel dt, .m-panel dd, .m-panel button, .m-panel label, .m-panel input, .m-panel fieldset, .m-panel .m-spool, .m-panel summary, .m-panel canvas"), still());
-    this.see.observe(this.el); this.see.observe(this.panel); addEventListener("scroll", this.settle, { passive: true }); void document.fonts?.ready.then(this.settle);
+    this.see.observe(this.el); this.see.observe(this.panel); this.said.observe(this.panel, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["hidden", "open"] }); addEventListener("scroll", this.settle, { passive: true }); void document.fonts?.ready.then(this.settle);
   }
-  close() { cancelAnimationFrame(this.tick); this.see.disconnect(); removeEventListener("scroll", this.settle); this.line.close(); this.el.remove(); }
+  close() { cancelAnimationFrame(this.tick); this.see.disconnect(); this.said.disconnect(); removeEventListener("scroll", this.settle); this.line.close(); this.el.remove(); }
   /** Measures again after anything moved. */
   settle = () => { this.tick ||= requestAnimationFrame(() => { this.tick = 0; this.label(); this.line.set(this.route); }); };
   private label() { this.over.style.setProperty("--px", `${1000 / (this.board.clientWidth || 1000)}`); }

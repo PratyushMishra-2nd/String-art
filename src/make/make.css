@@ -34,7 +34,7 @@
 .m-over text { fill: var(--flour-soft); font-size: calc(var(--px) * 12px); font-weight: 500; }
 .m-over text.big { fill: var(--flour); font-size: calc(var(--px) * 15px); font-weight: 680; }
 .m-tile rect { fill: rgb(125 35 24 / .07); stroke: var(--mark); stroke-width: calc(var(--px) * 1.5px); }
-.m-tile text { fill: var(--mark); font-size: calc(var(--px) * 24px); font-weight: 700; }
+.m-over .m-tile text { fill: var(--mark); font-size: calc(var(--px) * 24px); font-weight: 700; }
 [data-view="template"] .m-picture { opacity: .16; }
 .m-spot circle { fill: var(--mark); } .m-over .m-spot text { fill: #fff; font-size: 44px; font-weight: 700; }
 .m-under { stroke: var(--board); stroke-width: calc(var(--px) * 7px); opacity: .75; }
@@ -88,6 +88,9 @@ ol.m-steps, ul.m-steps { padding-left: 1.35em; } .m-steps li { padding: 4px 0 4p
 .m-pencil { display: block; width: min(100%, 340px); } .m-pencil .wood { fill: #e7b184; } .m-pencil .turn { fill: none; stroke: #141210; stroke-width: 4.4; } .m-pencil .mark { fill: none; stroke: var(--flour); stroke-width: 2; }
 .m-parts { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; } .m-parts li { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 2px dashed var(--flour-soft); font-weight: 640; } .m-parts li.in { border: 0; background: var(--flour); color: var(--floor-deep); }
 
+/* the last line: the portrait takes the room */
+[data-view="end"] .m-board { width: min(100vw - 28px, 56dvh); margin: 6px 0 20px; }
+
 /* ---- the player */
 .m-board.numbered { margin: 28px 0 32px; }
 [data-view="wind"] .m-board { width: min(100vw - 96px, 32dvh); margin: 24px 0 30px; }
@@ -104,23 +107,24 @@ ol.m-steps, ul.m-steps { padding-left: 1.35em; } .m-steps li { padding: 4px 0 4p
 .m-card h1 { font-size: clamp(2.1rem, 11vw, 3.6rem); text-align: center; }
 [data-view="wind"] .m-note { font-weight: 560; text-wrap: balance; line-height: 1.25; max-width: 21em; padding: 0 12px; }
 .m-keys { display: grid; grid-template-columns: 72px minmax(0, 1fr) 72px; align-items: center; gap: 14px; padding: 8px 0 4px; }
-.make .m-next { min-width: 0; width: 100%; min-height: 84px; border-radius: 42px; font-size: 1.9rem; }
+.make .m-next { min-width: 0; width: 100%; padding-inline: 8px; white-space: nowrap; min-height: 84px; border-radius: 42px; font-size: 1.9rem; }
 .make .m-next:focus-visible { border-radius: 42px; }
 .make .m-side { align-self: start; min-height: 64px; display: grid; justify-items: center; align-content: center; gap: 2px; border-radius: 16px; font-weight: 560; } .m-icon { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .make .m-side:disabled { opacity: .4; }
 .m-pace { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 560; } .m-pace button { width: 52px; height: 48px; font-size: 1.8rem; line-height: 1; border-radius: 24px; } .m-pace span { min-width: 9.5em; }
 .m-foot { display: flex; align-items: center; justify-content: center; gap: 14px; text-align: left; line-height: 1.25; padding-top: 12px; } .m-spool { flex: none; width: 46px; height: 50px; } .m-foot p { max-width: 17em; } .m-foot b { font-weight: 680; }
 
-@media (max-width: 380px), (max-height: 700px) and (max-aspect-ratio: 11/10) { .make { --pad: 16px; --gutter: 34px; font-size: 1.03rem; } [data-view="wind"] .m-board { width: min(100vw - 104px, 30dvh); margin: 20px 0 24px; } .make .m-next { min-height: 70px; } .make .m-side { min-height: 60px; } .m-foot { padding-top: 6px; } .m-spool { width: 38px; height: 40px; } .m-then, .m-where, .m-from { font-size: 1.08rem; } .m-turn { width: 22px; height: 22px; } }
+@media (max-width: 380px), (max-height: 700px) and (max-aspect-ratio: 11/10) { .make { --pad: 16px; --gutter: 34px; font-size: 1.03rem; } .make:not([data-view="wind"], [data-view="end"]) .m-board { width: min(60vw, 30dvh); } [data-view="wind"] .m-board { width: min(100vw - 104px, 30dvh); margin: 20px 0 24px; } .make .m-next { min-height: 70px; } .make .m-side { min-height: 60px; } .m-foot { padding-top: 6px; } .m-spool { width: 38px; height: 40px; } .m-then, .m-where, .m-from { font-size: 1.08rem; } .m-turn { width: 22px; height: 22px; } }
 
 /* ---- side by side: words on the left, the board stays put on the right */
 @media (min-width: 560px) and (min-aspect-ratio: 11/10) {
   .make { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; column-gap: clamp(34px, 6vw, 110px); padding-inline: clamp(20px, 4.4vw, 80px); --pad: 0px; --gutter: 10px; }
   .m-top { grid-column: 1; padding: 0; } .m-panel { grid-column: 1; max-width: 560px; justify-self: start; padding-top: clamp(10px, 5dvh, 60px); }
-  .m-board, [data-view="wind"] .m-board { grid-area: 1 / 2 / 3 / 3; position: sticky; top: max(26px, (100dvh - min(86dvh, 52vw)) / 2); align-self: start; width: min(86dvh, 52vw); margin: 26px 0; }
+  .m-board, [data-view="wind"] .m-board, [data-view="end"] .m-board { grid-area: 1 / 2 / 3 / 3; position: sticky; top: max(26px, (100dvh - min(86dvh, 52vw)) / 2); align-self: start; width: min(86dvh, 52vw); margin: 26px 0; }
   .make .m-leave { margin-left: -10px; } .make h1 { font-size: clamp(1.7rem, 3.3vw, 3.4rem); } .m-go { justify-items: start; padding-left: 6px; }
   [data-view="wind"] .m-top { grid-column: 1; } [data-view="wind"] .m-panel { max-width: none; width: 100%; align-content: center; gap: clamp(8px, 2.2dvh, 24px); padding-block: 0; } .make .m-num { font-size: min(53cqw, 40dvh); } .make :is(.m-go + .m-link, .m-link + .m-link) { margin-inline: 38px auto; } .m-card { min-height: 0; } .m-card h1 { font-size: clamp(1.8rem, 5vw, 4.6rem); }
   .m-keys { width: min(100%, 520px); justify-self: center; }
 }
-@media (min-width: 1000px) and (min-height: 700px) { .m-way li button { min-width: 76px; padding-top: 34px; font-size: .95rem; color: var(--flour-soft); min-height: 62px; } .m-way li button::before { top: 18px; } .m-way li.past::before { top: 18px; } .m-way li.now button { color: var(--flour); font-weight: 600; } .make { font-size: 1.16rem; } .make .m-loop { font-size: 1.5rem; min-height: 68px; border-radius: 34px; } .make .m-next { min-height: 96px; border-radius: 48px; font-size: 2.2rem; } .m-where, .m-then, .m-from { font-size: 1.5rem; } .m-spool { width: 62px; height: 66px; } .m-foot { padding-top: 26px; } .m-over text { font-size: calc(var(--px) * 14px); } .m-over text.big { font-size: calc(var(--px) * 19px); } }
-@media (min-aspect-ratio: 11/10) and (max-height: 520px) { .make { font-size: 1rem; } .m-board, [data-view="wind"] .m-board { width: min(100dvh - 64px, 44vw); top: 26px; margin: 26px 0 24px; } .make[data-view="wind"] { padding-bottom: 4px; } [data-view="wind"] .m-panel { gap: 2px; } .make .m-num { font-size: min(53cqw, 31dvh); } .m-where, .m-then, .m-from { font-size: 1.05rem; } .m-turn { width: 20px; height: 20px; } .make .m-next { min-height: 58px; font-size: 1.5rem; } .make .m-side { min-height: 54px; } .m-keys { padding: 6px 0 0; } .m-foot { padding-top: 8px; } .m-spool { width: 30px; height: 32px; } .m-pace button { height: 40px; } .m-card { gap: 6px; } .m-colour { font-size: 1rem; padding: 6px 14px 3px; margin-bottom: 2px; } }
+@media (min-width: 1000px) and (min-height: 700px) { .m-way li button { min-width: 76px; padding-top: 34px; font-size: .95rem; color: var(--flour-soft); min-height: 62px; } .m-way li button::before { top: 18px; } .m-way li.past::before { top: 18px; } .m-way li.now button { color: var(--flour); font-weight: 600; } .make { font-size: 1.16rem; } .make .m-loop { font-size: 1.5rem; min-height: 68px; border-radius: 34px; } .make .m-next { min-height: 96px; border-radius: 48px; font-size: 2.2rem; } .m-where, .m-then, .m-from { font-size: 1.5rem; } .m-spool { width: 62px; height: 66px; } .m-foot { padding-top: 26px; } .m-over text { font-size: calc(var(--px) * 14px); } .m-over .m-tile text { font-size: calc(var(--px) * 30px); } .m-over text.big { font-size: calc(var(--px) * 19px); } }
+@media (min-aspect-ratio: 11/10) and (max-height: 520px) { .make { font-size: 1rem; } .m-board, [data-view="wind"] .m-board, [data-view="end"] .m-board { width: min(100dvh - 64px, 44vw); top: 26px; margin: 26px 0 24px; } .make[data-view="wind"] { padding-bottom: 4px; } [data-view="wind"] .m-panel { gap: 2px; } .make .m-num { font-size: min(53cqw, 31dvh); } .m-where, .m-then, .m-from { font-size: 1.05rem; } .m-turn { width: 20px; height: 20px; } .make .m-next { min-height: 58px; font-size: 1.5rem; } .make .m-side { min-height: 54px; } .m-keys { padding: 6px 0 0; } .m-foot { padding-top: 8px; } .m-spool { width: 30px; height: 32px; } .m-pace button { height: 40px; } .m-card { gap: 6px; } .m-colour { font-size: 1rem; padding: 6px 14px 3px; margin-bottom: 2px; } }
 @media (prefers-reduced-motion: reduce) { .make, .make *, .make *::before, .make *::after { animation: none !important; transition: none !important; } }
+.m-more > .m-said { margin-bottom: 18px; }

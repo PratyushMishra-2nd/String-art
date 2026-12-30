@@ -23,7 +23,7 @@ const PARTS = "make.parts";
 /** Brings a build back from a saved file or from the printed codes, then opens it. */
 export function bringBack(root: HTMLElement, engine: Engine, closed: () => void = () => {}): { close(): void } {
   let shell: Shell | null = new Shell(root), made: Make | null = null; const done = () => { shell?.close(); shell = null; removeEventListener("hashchange", scan); }, close = () => { if (made) return made.close(); done(); closed(); };
-  const open = (saved: Saved, paper = false) => { done(); void keepOffline(); if (paper) saved.stage = "wind"; made = new Make(root, saved, engine, closed); if (paper) lost(made, "Now find your place. The codes were printed a while ago, so tell me where the thread is."); };
+  const open = (saved: Saved, paper = false) => { done(); void keepOffline(); if (paper) saved.stage = "wind"; made = new Make(root, saved, engine, closed); if (paper) lost(made, "The codes may be older than your last evening of winding, so tell me where the thread is now. Follow it back from the loose end and read two nails."); };
   const show = (missing: number[] | null, of = 0, why = "") => {
     if (!shell) return; const pick = h<HTMLInputElement>("input", { type: "file", accept: ".thread,application/json,text/plain,application/octet-stream", hidden: true, onchange: async () => { const f = pick.files?.[0]; if (!f) return; try { open(fromFile(await f.text())); } catch (e) { show(missing, of, (e as Error).message); } pick.value = ""; } }), go = loop("Open a saved file", () => pick.click()), n = of - (missing?.length ?? 0);
     shell.top.replaceChildren(h("button.m-leave", { type: "button", onclick: close }, "Close")); shell.el.dataset.ground = "light";
