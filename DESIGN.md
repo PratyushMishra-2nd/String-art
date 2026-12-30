@@ -176,7 +176,7 @@ The maker's side adds a top bar: Close, then the steps as a line through five do
 
 ## Elevation & Depth
 
-The floor is flat. Only the board is lifted, as an object lying on the floor. Recessed things use the deep floor colour. No other shadows.
+On the page, the floor is flat. Only the board is lifted, as an object lying on the floor. Recessed things use the deep floor colour. No other shadows.
 
 ### Shadow Vocabulary
 - **Board on floor** (`box-shadow: 0 10px 26px rgb(50 8 3 / .42), 0 2px 4px rgb(50 8 3 / .5)`): the board, and its drawn equivalent in the film and picture.
@@ -226,6 +226,15 @@ A 3px flour track with a round thumb. Opening side: name left, value right in fa
 - **Help:** large rows, the trouble as the title and a short reassurance below.
 - **Folds:** a heading with a chevron, ruled above.
 
+### The wall
+The one place that leaves the red floor. The finished board hangs on a plaster wall, lit by one lamp that is the pointer.
+- **Laptops only:** at least 900 by 560, with WebGL2. The button is not shown otherwise.
+- It grows out of the ring on the page and shrinks back into it. Never cut to it.
+- The pointer is hidden and drawn as a small glowing dot. That dot is the only gradient the interface may use.
+- One bar at the bottom: a deep-floor pill with Back, a slider from Closer to Further back, the lamp's colour when two people share the ring, and Save a picture. A hint sits above it until it is no longer needed.
+- No line, no dots, no loops here. Light and shadow come from real sizes, never from decoration.
+- Arrow keys move the lamp, plus and minus change the distance, Escape leaves.
+
 ### Film and picture
 Upright 1080 x 1920: floor, dots, the board with its shadow, the person's words centred below (narrowed, 640) and the line count in faded flour. The film starts on the finished portrait, winds it again from bare nails, and ends on the hidden person when there is one.
 
@@ -249,7 +258,7 @@ Plain, warm, short. Speak to one person ("you"), and call the subject "them". Bu
 ### Don't:
 - **Don't** let the line or its loose end cross words.
 - **Don't** fade or break the line between screens, or loop it round small things.
-- **Don't** use a cream ground, gradients or glass.
+- **Don't** use a cream ground, gradients or glass. The wall view is the one exception, because there the light is real.
 - **Don't** add religious symbols; use only the kolam's rule of one line around dots.
 - **Don't** show blue or yellow for a single person.
 - **Don't** put a loading screen before the person's face, or show a made-up face.

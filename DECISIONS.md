@@ -62,3 +62,4 @@ The hidden letter, dragging nails, "the left eye starts now", true 3D, winding t
 - **One person gets 4,000 lines instead of 3,000.** Darker skin and smiles come out better. It takes about a third longer to wind, so the board set-up also offers a lighter version with 2,600.
 - **Two people get finer thread:** 300 nails, 0.12 mm and up to 8,000 lines. The hidden person is matched 19 times out of 35 instead of 4, and the front person 28. It is a much longer build.
 - **People are drawn in their own skin tone**, not evened out to one grey.
+- **"See it on the wall" is in, for laptops only.** The council had put true 3D out. This is not a model to spin: it is the finished board, lit by the pointer, to show what you would really hang. It needs a window of at least 900 by 560 and WebGL2, and it is loaded only when asked for. It looks darker than the flat picture, as a real board would.

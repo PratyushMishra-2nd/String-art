@@ -207,6 +207,11 @@
     "name": "finale",
     "value": "5200ms",
     "purpose": "The last screen rewinds the portrait."
+   },
+   {
+    "name": "wall",
+    "value": "5200ms in, 1250ms out",
+    "purpose": "The ring on the page becomes the board on the wall, and goes back."
    }
   ],
   "breakpoints": [
@@ -233,6 +238,10 @@
    {
     "name": "narrow",
     "value": "max-width 380px"
+   },
+   {
+    "name": "wall",
+    "value": "(min-width: 900px) and (min-height: 560px), with WebGL2"
    }
   ]
  },
@@ -335,7 +344,7 @@
   "donts": [
    "Don't let the line or its loose end cross words.",
    "Don't fade or break the line between screens, or loop it round small things.",
-   "Don't use a cream ground, gradients or glass.",
+   "Don't use a cream ground, gradients or glass. The wall view is the one exception, because there the light is real.",
    "Don't add religious symbols; use only the kolam's rule of one line around dots.",
    "Don't show blue or yellow for a single person.",
    "Don't put a loading screen before the person's face, or show a made-up face.",

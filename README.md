@@ -22,7 +22,15 @@ One ring, two people. In daylight you see the girl. Under a blue light, **Abraha
 
 There is no trick picture underneath. Blue thread nearly disappears in blue light and yellow thread turns dark, so the planner winds both faces into the same ring at once: 300 nails and up to 8,000 lines.
 
-## Then hang it on your wall
+## See it on a wall
+
+<img src="docs/img/wall.webp" width="900" alt="The finished ring hangs on a plaster wall. A lamp moves across it and the shadows of the rim and nails swing round. The lamp turns blue, and Abraham Lincoln appears">
+
+**Your pointer is the lamp.** Move it and the shadows of every nail and every thread move too. Scroll in until you can see single threads, or step back across the room. Then switch to the blue lamp.
+
+Every thread is drawn at its real thickness, piled up in the order you would wind it. This one needs a laptop or a larger screen.
+
+## Then build it for real
 
 | | |
 | --- | --- |
@@ -121,7 +129,7 @@ If you build one, please open an issue with a photo of it.
 | Command | What it does |
 | --- | --- |
 | `bun run serve` | builds `dist/` and serves it on this computer |
-| `bun test` | runs 116 tests |
+| `bun test` | runs 119 tests |
 | `bash blood/build.sh` | builds the planner on Linux or WSL, with Blood 0.0.28 and clang |
 | `bun bench/opening.ts` | winds the portrait on the first screen again |
 
@@ -133,6 +141,7 @@ The compiled `.wasm` is committed, so you only need Blood to change the planner.
 | `src/photo/` | finds the face and prepares the photo |
 | `src/open.ts`, `src/floor.ts` | the screens, and the white line that leads through them |
 | `src/make/` | everything for building it on a real board |
+| `src/wall/` | the portrait as a lit object on a wall, in plain WebGL2 |
 | `DECISIONS.md`, `council/` | what was chosen and why, with the critics' reports |
 
 <details>
