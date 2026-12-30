@@ -1,0 +1,55 @@
+# Decisions
+
+Made by the lead on 31 December 2026 from the council's reports. The owner reviews them in the morning. "Open" means evidence is still coming.
+
+## What we are making
+One thread becomes someone you love, and you can really build it. Likeness comes first; everything else depends on it.
+
+## Pass marks
+1. Beside String Art App's portraits of the same two photos (`council/lab/maker/rivals/sheet6.png`), ours look as good or better.
+2. A lost or changed expression is a fail, even when the face can be recognised. Every skin tone is held to the same mark.
+3. A first portrait about a second after choosing a photo, already framed on the face, with no button to press.
+4. The picture moves while a slider is dragged.
+5. Nothing ever loses a builder's place.
+
+## Screens
+1. **Open:** one finished, clear portrait. "Choose a photo" is the main button, "Use my camera" the second. Both work from the first frame.
+2. **Choose:** "Which one is them?" Three or four versions, light board and dark board. Hold to see the photo.
+3. **Fix:** rub what matters; one slider for lines; everything else in a drawer.
+4. **Keep:** the finished ring, with three doors: hide someone behind them, give it, make it for real.
+5. **Build:** its own design. Board check, then a player readable from a metre away.
+A returning builder lands on their next nail.
+
+## In
+| Feature | Decision |
+| --- | --- |
+| Two Faces | Blue for the person everyone sees, yellow for the hidden one. Offered after the first portrait. The whole ring reveals; the lens is at least half the ring. Labelled as untested in real thread |
+| Dark board | A full choice, not a theme |
+| Live camera | Second button. A full solve per frame first |
+| Touch to care | Yes, if a test shows that it helps |
+| Film and still picture | The main way to share. The link comes second |
+| Unwrap link | Yes, with a note inside |
+| Lines slider | A plain slider; it shows the start of the same list |
+| Pluck | A small delight, with one sound |
+| Couple photo | Find both faces, then offer hide one behind the other, or a pair of rings |
+| Bad photo | Say what is wrong in plain words |
+| Real board | Real nail count, uneven gaps, measured thread, lines already wound |
+| Build safety | "I made a mistake", "I'm lost", a recovery code on the sheet, a file to save, and "Add to home screen", because Safari clears a site's data after 7 days of use without a visit |
+
+## Out
+The hidden letter, dragging nails, "the left eye starts now", true 3D, winding together, accounts, a gallery, generated faces.
+
+## Interface rules
+- One gesture per screen.
+- What is ours: one line that leaves the ring and leads to the next thing to press, and thread left on a spool as progress. Plain type for anything that must be read, above all the next nail.
+- The board choice changes the whole room.
+- Compare the opening screen with Stringer's before building the rest.
+
+## Engine
+- Blood for the solver, with a TypeScript copy that gives the same lines, used when WebAssembly cannot load. C stays in the benchmark only. The README gives the real numbers, including where Blood loses.
+- One worker that always takes the newest input.
+
+## Open
+- The error to minimise and the tone range (speed, round 2).
+- Face finding, background and tone preparation (prep).
+- The numbers and the tech get their own critic once those are in.
