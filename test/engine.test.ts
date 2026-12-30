@@ -6,6 +6,7 @@ import { startEngine } from "../src/engine/index.ts";
 import { typescriptKernel, wasmKernel } from "../src/engine/kernel.ts";
 import { pick } from "../src/engine/pick.ts";
 import { solver } from "../src/engine/solve.ts";
+import { ask } from "../src/engine/tone.ts";
 
 const wasm = bytes("../src/engine/thread.wasm"), blood = solver(wasmKernel(wasm), "blood"), typescript = solver(typescriptKernel(), "typescript");
 const threads = ({ path, second, stopped }: Plan) => ({ path, second, stopped });
@@ -46,6 +47,13 @@ describe("a plan can be wound", () => {
     for (const ground of ["light", "dark"] as const) { const p = face("mona"), w = wish({ portrait: p, ground }), out = draw(w.nails, [{ path: blood(w).path, ink: ground === "dark" ? [.85, .85, .85] : [.02, .02, .02] }], .2, 510.2, ground === "dark" ? [.02, .02, .02] : [1, 1, 1]);
       const cells = Array.from({ length: 1600 }, (_, i) => [i % 40, i / 40 | 0] as const).filter(([x, y]) => Math.hypot(x - 19.5, y - 19.5) < 17), a = cells.map(([x, y]) => { let s = 0; for (let j = 0; j < 15; j++) for (let i = 0; i < 15; i++) s += out[((y * 15 + j) * 600 + x * 15 + i) * 3]!; return Math.sqrt(s); }), b = cells.map(([x, y]) => { let s = 0; for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) s += p.grey[(Math.floor(y * 6.4) + j) * 256 + Math.floor(x * 6.4) + i]!; return s; });
       const mean = (v: number[]) => v.reduce((s, q) => s + q, 0) / v.length, ma = mean(a), mb = mean(b); let t = 0, u = 0, v = 0; a.forEach((q, i) => { t += (q - ma) * (b[i]! - mb); u += (q - ma) ** 2; v += (b[i]! - mb) ** 2; }); expect(t / Math.sqrt(u * v)).toBeGreaterThan(.75); } });
+});
+
+test("lips in a dark beard are never asked to be lighter than the skin, and teeth still are", () => {
+  const grey = new Uint8Array(65536).fill(115), care = new Uint8Array(65536).fill(10), out = new Uint8Array(65536), block = (x: number, y: number, w: number, h: number, g: number, c: number) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { grey[j * 256 + i] = g; care[j * 256 + i] = c; } }, at = (x: number, y: number) => out[y * 256 + x]!;
+  block(70, 40, 116, 180, 170, 30); block(80, 140, 96, 70, 30, 30); block(110, 160, 36, 9, 150, 60);
+  for (const ground of ["light", "dark"] as const) { ask({ grey, care }, ground, 1, out); expect(at(128, 164)).toBeGreaterThan(at(90, 180)); expect(at(128, 164)).toBeLessThanOrEqual(at(128, 80)); }
+  block(110, 160, 36, 9, 250, 60); for (const ground of ["light", "dark"] as const) { ask({ grey, care }, ground, 1, out); expect(at(128, 164)).toBeGreaterThan(at(128, 80) + 25); }
 });
 
 describe("when something is wrong", () => {
