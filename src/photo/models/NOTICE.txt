@@ -1,0 +1,9 @@
+Everything in this folder is by Google, from MediaPipe, under the Apache License 2.0 (see LICENSE).
+
+vision.js, vision_loader.js, vision.wasm   npm @mediapipe/tasks-vision 1.5.0: vision_bundle.mjs, vision_wasm_module_internal.js and .wasm. Changed: renamed, source map line removed.
+                In vision.js the usage log was taken out: the original sends counts and timings to odml.pa.googleapis.com every 60 seconds. Do this again after any update; test/photo.test.ts checks it.
+face.task       face_landmarker.task, float16, version 1. Changed: the expression model (face_blendshapes.tflite) was taken out, because we do not use it.
+person.tflite   selfie_segmenter.tflite, float16, version 1. Unchanged.
+parts.tflite    selfie_multiclass_256x256.tflite, float32, version 1. Changed: weights stored in 8 bits with ai-edge-quantizer 0.10.1, recipe weight_only_wi8_afp32.
+Models came from https://storage.googleapis.com/mediapipe-models/. council/lab/prep/shrink.py repeats the changes.
+vision.d.ts is ours.
