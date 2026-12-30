@@ -1,0 +1,66 @@
+import { describe, expect, spyOn, test } from "bun:test";
+import { bytes, face, FACES, ring, uneven, wish } from "../bench/faces.ts";
+import { draw } from "../bench/draw.ts";
+import type { Nail, Plan, Wish } from "../src/engine/contract.ts";
+import { startEngine } from "../src/engine/index.ts";
+import { typescriptKernel, wasmKernel } from "../src/engine/kernel.ts";
+import { pick } from "../src/engine/pick.ts";
+import { solver } from "../src/engine/solve.ts";
+
+const wasm = bytes("../src/engine/thread.wasm"), blood = solver(wasmKernel(wasm), "blood"), typescript = solver(typescriptKernel(), "typescript");
+const threads = ({ path, second, stopped }: Plan) => ({ path, second, stopped });
+const some = Array.from({ length: 400 }, (_, i) => i * 97 % 237); // a wound start that is nothing like what the solver would choose
+const square: Nail[] = Array.from({ length: 200 }, (_, i) => { const s = i / 50, k = s % 1; return [[k, 0], [1, k], [1 - k, 1], [0, 1 - k]][Math.floor(s)] as Nail; });
+const half = blood(wish({ portrait: face("ride"), hidden: face("jemison"), lines: 1100 }));
+
+describe("Blood and TypeScript give the same lines", () => {
+  const cases: [string, Wish][] = [
+    ...FACES.flatMap(f => (["light", "dark"] as const).map((ground): [string, Wish] => [`${f}, ${ground} board`, wish({ portrait: face(f), ground })])),
+    ["uneven nails", wish({ portrait: face("ride"), nails: uneven() })],
+    ["a square frame with nails on the very edge", wish({ portrait: face("mona"), nails: square })],
+    ["lines already wound on uneven nails", wish({ portrait: face("jemison"), nails: uneven(), wound: some })],
+    ["lines already wound on a dark board", wish({ portrait: face("lincoln"), nails: uneven(), wound: some, ground: "dark" })],
+    ["very thick thread", wish({ portrait: face("mona"), threadMm: 3 })],
+    ["fine thread, 300 nails, harsher", wish({ portrait: face("mona"), threadMm: .12, nails: ring(300), lines: 6000, contrast: 1.6 })],
+    ["the most nails allowed", wish({ portrait: face("ride"), nails: ring(512) })],
+    ["Two Faces", wish({ portrait: face("jemison"), hidden: face("lincoln"), lines: 4000 })],
+    ["Two Faces, planned again part-way", wish({ portrait: face("ride"), hidden: face("jemison"), lines: 4000, nails: uneven(240), wound: half.path, woundSecond: half.second })],
+  ];
+  test.each(cases)("%s", (_, w) => { const a = blood(w), b = typescript(w); expect(a.path.length).toBeGreaterThan(150); expect(threads(a)).toEqual(threads(b)); expect([a.engine, b.engine]).toEqual(["blood", "typescript"]); });
+});
+
+describe("a plan can be wound", () => {
+  const long = (nails: Nail[], path: number[]) => path.slice(1).every((n, i) => Math.hypot(nails[n]![0] - nails[path[i]!]![0], nails[n]![1] - nails[path[i]!]![1]) > .12);
+  const once = (path: number[]) => new Set(path.slice(1).map((n, i) => [n, path[i]!].sort((a, b) => a - b).join())).size === path.length - 1;
+  test("one unbroken thread, no line twice, no line too short", () => { for (const nails of [ring(), uneven()]) { const { path } = blood(wish({ portrait: face("jemison"), nails })); expect(path.every(n => Number.isInteger(n) && n >= 0 && n < nails.length)).toBe(true); expect(once(path)).toBe(true); expect(long(nails, path)).toBe(true); } });
+  test("a shorter plan is the start of a longer one", () => { const all = blood(wish({ portrait: face("mona") })).path; for (const lines of [0, 1, 777, 2000]) expect(blood(wish({ portrait: face("mona"), lines })).path).toEqual(all.slice(0, lines + 1)); });
+  test("wound lines stay, count towards the total, and the thread goes on from the last nail", () => {
+    const w = wish({ portrait: face("ride"), nails: uneven(), wound: some }), { path, stopped } = blood(w); expect(path.slice(0, some.length)).toEqual(some); expect(path.length - 1).toBe(3000); expect(stopped).toBe("asked"); expect(once(path.slice(some.length - 1))).toBe(true);
+    expect(blood({ ...w, lines: 100 }).path).toEqual(some); });
+  test("it stops by itself when nothing helps", () => { const p = blood(wish({ portrait: face("ride"), ground: "dark", lines: 9000 })); expect(p.stopped).toBe("nothing-helps"); expect(p.path.length).toBeLessThan(4000); });
+  test("Two Faces: the runs account for both threads, and a shorter plan is the start of a longer one", () => {
+    const w = wish({ portrait: face("jemison"), hidden: face("ride"), lines: 4000 }), p = blood(w), sum = (c: string) => p.second!.runs.filter(r => r.colour === c).reduce((s, r) => s + r.lines, 0); expect([sum("blue"), sum("yellow")]).toEqual([p.path.length - 1, p.second!.path.length - 1]); expect(sum("blue") + sum("yellow")).toBe(4000); expect(once(p.path) && once(p.second!.path)).toBe(true);
+    const s = blood({ ...w, lines: 1600 }); expect(s.path).toEqual(p.path.slice(0, s.path.length)); expect(s.second!.path).toEqual(p.second!.path.slice(0, s.second!.path.length)); });
+  test("Two Faces: a replan keeps both threads and finishes the run in hand", () => { const p = blood(wish({ portrait: face("ride"), hidden: face("jemison"), lines: 2000, wound: half.path, woundSecond: half.second })); expect(half.second!.runs.at(-1)!.lines).toBe(100); expect(p.path.slice(0, half.path.length)).toEqual(half.path); expect(p.second!.path.slice(0, half.second!.path.length)).toEqual(half.second!.path); expect(p.second!.runs.slice(0, 5).map(r => r.lines)).toEqual([250, 250, 250, 250, 250]); });
+  test("the drawing looks like the photo, on both boards", () => {
+    for (const ground of ["light", "dark"] as const) { const p = face("mona"), w = wish({ portrait: p, ground }), out = draw(w.nails, [{ path: blood(w).path, ink: ground === "dark" ? [.85, .85, .85] : [.02, .02, .02] }], .2, 510.2, ground === "dark" ? [.02, .02, .02] : [1, 1, 1]);
+      const cells = Array.from({ length: 1600 }, (_, i) => [i % 40, i / 40 | 0] as const).filter(([x, y]) => Math.hypot(x - 19.5, y - 19.5) < 17), a = cells.map(([x, y]) => { let s = 0; for (let j = 0; j < 15; j++) for (let i = 0; i < 15; i++) s += out[((y * 15 + j) * 600 + x * 15 + i) * 3]!; return Math.sqrt(s); }), b = cells.map(([x, y]) => { let s = 0; for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) s += p.grey[(Math.floor(y * 6.4) + j) * 256 + Math.floor(x * 6.4) + i]!; return s; });
+      const mean = (v: number[]) => v.reduce((s, q) => s + q, 0) / v.length, ma = mean(a), mb = mean(b); let t = 0, u = 0, v = 0; a.forEach((q, i) => { t += (q - ma) * (b[i]! - mb); u += (q - ma) ** 2; v += (b[i]! - mb) ** 2; }); expect(t / Math.sqrt(u * v)).toBeGreaterThan(.75); } });
+});
+
+describe("when something is wrong", () => {
+  const w = wish({ portrait: face("mona"), lines: 500 }), right = typescript(w).path;
+  test.each([["the .wasm is damaged", async () => wasm.slice(0, 9000)], ["the .wasm is not wasm", async () => new TextEncoder().encode("<!doctype html>")], ["the .wasm cannot be fetched", async () => { throw new Error("404"); }]] as [string, () => Promise<BufferSource>][])("TypeScript takes over when %s", async (_, load) => { const p = (await pick(load))(w); expect(p.engine).toBe("typescript"); expect(p.path).toEqual(right); await expect(pick(load, "blood")).rejects.toThrow(); });
+  test("TypeScript takes over when Blood fails while solving, and stays", async () => {
+    const quiet = spyOn(console, "warn").mockImplementation(() => {}), real = WebAssembly.Instance; let calls = 0;
+    WebAssembly.Instance = function (m: WebAssembly.Module) { const x = new real(m, {}).exports; return { exports: { ...x, sa_wind: () => { calls++; throw new WebAssembly.RuntimeError("unreachable"); } } }; } as unknown as typeof real;
+    try { const solve = await pick(async () => wasm), p = solve(w); expect(p.engine).toBe("typescript"); expect(p.path).toEqual(right); expect(solve(w).engine).toBe("typescript"); expect(calls).toBe(1); } finally { WebAssembly.Instance = real; quiet.mockRestore(); } });
+  test("a wish that makes no sense is refused, and the next one still works", async () => { const solve = await pick(async () => wasm); for (const bad of [{ nails: ring(513) }, { wound: [0, 999] }, { threadMm: NaN }, { nails: [[0, 0], [NaN, 1]] as Nail[] }]) expect(() => solve({ ...w, ...bad })).toThrow(); expect(solve(w)).toMatchObject({ engine: "blood", path: right }); });
+});
+
+describe("the worker", () => {
+  const w = wish({ portrait: face("mona") });
+  test("answers the newest wish and drops the ones that never started", async () => { const e = startEngine(), [a, b, c] = await Promise.all([e.solve(w), e.solve({ ...w, lines: 100 }), e.solve({ ...w, lines: 200 })]); expect(a!.path.length).toBe(3001); expect(a!.engine).toBe("blood"); expect(b).toBeNull(); expect(c!.path).toEqual(a!.path.slice(0, 201)); e.close(); });
+  test("can be told to use TypeScript", async () => { const e = startEngine({ only: "typescript" }), p = await e.solve({ ...w, lines: 100 }); expect(p!.engine).toBe("typescript"); e.close(); });
+  test("reports a bad wish, and a closed engine never leaves a wish hanging", async () => { const e = startEngine(); await expect(e.solve({ ...w, nails: [] })).rejects.toThrow("nails"); const last = e.solve(w); e.close(); expect(await last).toBeNull(); await expect(e.solve(w)).rejects.toThrow("closed"); });
+});

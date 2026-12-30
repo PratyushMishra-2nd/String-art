@@ -1,0 +1,231 @@
+/// The string art solver. Integers only, so its twin in src/engine/kernel.ts gives exactly the same lines.
+/// The picture is always 256 by 256. Every picture index is masked to its table, so no check is needed at each pixel.
+/// Scores read the gain picture through a raw pointer, which is only safe because src/engine/board.ts keeps every
+/// line inside the picture. That file is the one place that makes lines.
+namespace thread
+
+/// Error change at one pixel if one more thread of darkness `a` crossed it. Positive is better.
+@inline(always) fn gain(target: [u8], care: [u8], dark: [u16], lut: [i32], p: u64, a: i32) -> i16 {
+    let d: i32 = dark[p & 65535].to_i32()
+    let q = d + a
+    if q > 8191 { q = 8191 }
+    if d > 8191 { d = 8191 }
+    let t: i32 = target[p & 65535].to_i32() * 16
+    let x = lut[d.to_u64() & 8191] - t
+    let y = lut[q.to_u64() & 8191] - t
+    let v = (((x * x - y * y) >> 6) * care[p & 65535].to_i32()) >> 4
+    if v > 32767 { v = 32767 }
+    if v < -32767 { v = -32767 }
+    v.to_i16()
+}
+
+/// Fills both copies of the gain picture: by columns first, then by rows.
+@export("sa_field") @overflow(wrap) pub fn field(mut g: [i16], target: [u8], care: [u8], dark: [u16], lut: [i32], a: i32) -> u32 {
+    if g.len() != 131072 || target.len() != 65536 || care.len() != 65536 || dark.len() != 65536 || lut.len() != 8192 { return 0 }
+    for y in 0..256 {
+        for x in 0..256 {
+            let p: u64 = y * 256 + x
+            let v = gain(target, care, dark, lut, p, a)
+            g[(x * 256 + y) & 131071] = v
+            g[(65536 + p) & 131071] = v
+        }
+    }
+    1
+}
+
+/// What one line is worth: the sum of the gains under it.
+@inline(always) @overflow(wrap) fn score(base: std.ffi.MutPtr<i16>, geom: [i32], c: u64) -> i32 needs { std.Unsafe } {
+    let at: u32 = geom[c * 5].to_u32()
+    let n: u32 = geom[c * 5 + 1].to_u32()
+    let pos: i32 = geom[c * 5 + 2]
+    let step: i32 = geom[c * 5 + 3]
+    let sum: i32 = 0
+    let i: u32 = 0
+    while i < n {
+        let k = std.ffi.MutPtr.add(base, (at + (pos >> 16).to_u32()).to_u64())
+        let f: i32 = (pos >> 10) & 63
+        sum = sum + k.read_at(0).to_i32() * (64 - f) + k.read_at(1).to_i32() * f
+        at = at + 256
+        pos = pos + step
+        i += 1
+    }
+    ((sum >> 10) * geom[c * 5 + 4]) >> 4
+}
+
+/// Scores every line that is still free into a nails-by-nails table. A line already used has id -1 and scores 0.
+@export("sa_rows") @overflow(wrap) pub fn rows(mut row: [i32], g: std.ffi.MutPtr<i16>, glen: u32, geom: [i32], id: [i32], nails: u32) -> u32 {
+    if glen != 131072 { return 0 }
+    let n: u64 = nails.to_u64()
+    for i in 0..n {
+        row[i * n + i] = 0 // a board with another number of nails may have left something here
+        for j in (i + 1)..n {
+            let c = id[i * n + j]
+            let s: i32 = if c < 0 { 0 } else { provide { std.Unsafe } { score(g, geom, c.to_u64()) } }
+            row[i * n + j] = s
+            row[j * n + i] = s
+        }
+    }
+    1
+}
+
+/// The best free line from nail `at`, or `n` when none helps. A line whose last known worth is below the best is skipped.
+@inline(always) @overflow(wrap) fn choose(g: std.ffi.MutPtr<i16>, geom: [i32], id: [i32], mut row: [i32], n: u64, at: u64) -> u64 needs { std.Unsafe } {
+    let base = at * n
+    let top: i32 = 0
+    let who: u64 = 0
+    for q in 0..n {
+        let r = row[base + q]
+        if r > top {
+            top = r
+            who = q
+        }
+    }
+    let best: i32 = 0
+    let pick: u64 = n
+    if top > 0 {
+        let v = score(g, geom, id[base + who].to_u64())
+        row[base + who] = v
+        row[who * n + at] = v
+        if v > 0 {
+            best = v
+            pick = who
+        }
+        for q in 0..n {
+            if row[base + q] > best {
+                let w = score(g, geom, id[base + q].to_u64())
+                row[base + q] = w
+                row[q * n + at] = w
+                if w > best {
+                    best = w
+                    pick = q
+                }
+            }
+        }
+    }
+    pick
+}
+
+/// Winds from nail `start` until nothing helps or `out` is full. Writes the nails reached and returns how many.
+@export("sa_wind") @overflow(wrap) pub fn wind(g: std.ffi.MutPtr<i16>, glen: u32, target: [u8], care: [u8], mut dark: [u16], lut: [i32], geom: [i32], mut id: [i32], mut row: [i32], nails: u32, mut out: [i32], a: i32, start: u32) -> u32 {
+    if glen != 131072 || target.len() != 65536 || care.len() != 65536 || dark.len() != 65536 || lut.len() != 8192 { return 0 }
+    let n: u64 = nails.to_u64()
+    let at: u64 = start.to_u64()
+    let done: u64 = 0
+    while done < out.len() {
+        let pick = provide { std.Unsafe } { choose(g, geom, id, mut row, n, at) }
+        if pick == n { break }
+        let c: u64 = id[at * n + pick].to_u64()
+        row[at * n + pick] = 0
+        row[pick * n + at] = 0
+        id[at * n + pick] = -1
+        id[pick * n + at] = -1
+        // Lay the thread: darken the pixels it crosses and refresh their gains in both copies.
+        let where: u64 = geom[c * 5].to_u64()
+        let col = where < 65536
+        let line: u64 = (where >> 8) & 255
+        let pos: i32 = geom[c * 5 + 2]
+        let cover: i32 = (a * geom[c * 5 + 4]) >> 8
+        for _i in 0..geom[c * 5 + 1].to_u64() {
+            let k: u64 = (pos >> 16).to_u64()
+            let u: i32 = (cover * ((pos >> 10) & 63)) >> 6
+            for j in 0..2 {
+                let x = if col { line } else { k + j }
+                let y = if col { k + j } else { line }
+                let p = y * 256 + x
+                let d: i32 = dark[p & 65535].to_i32() + (if j == 1 { u } else { cover - u })
+                if d > 32767 { d = 32767 }
+                dark[p & 65535] = d.to_u16()
+                let v = gain(target, care, dark, lut, p, a)
+                provide { std.Unsafe } {
+                    g.write_at((x * 256 + y) & 131071, v)
+                    g.write_at((65536 + p) & 131071, v)
+                }
+            }
+            line += 1
+            pos = pos + geom[c * 5 + 3]
+        }
+        out[done] = pick.to_i32()
+        done += 1
+        at = pick
+    }
+    done.to_u32()
+}
+
+/// Two Faces. Thread is solid, so a new line hides part of what lies under it: light moves towards the thread's own light.
+/// `eye` is the picture in plain daylight, `blue` is the picture in blue light. `ink` is what this thread gives to each.
+@inline(always) fn gain_two(eye: [u16], blue: [u16], seen: [u8], hidden: [u8], care: [u8], under: [u8], lut: [i32], p: u64, a: i32, ink_eye: i32, ink_blue: i32) -> i16 {
+    let e: i32 = eye[p & 65535].to_i32()
+    let b: i32 = blue[p & 65535].to_i32()
+    let t: i32 = seen[p & 65535].to_i32() * 16
+    let h: i32 = hidden[p & 65535].to_i32() * 16
+    let x = lut[(e >> 3).to_u64() & 8191] - t
+    let y = lut[((e + (((ink_eye - e) * a) >> 10)) >> 3).to_u64() & 8191] - t
+    let z = lut[(b >> 3).to_u64() & 8191] - h
+    let w = lut[((b + (((ink_blue - b) * a) >> 10)) >> 3).to_u64() & 8191] - h
+    let v = (((x * x - y * y) >> 6) * care[p & 65535].to_i32() + ((z * z - w * w) >> 6) * under[p & 65535].to_i32()) >> 4
+    if v > 32767 { v = 32767 }
+    if v < -32767 { v = -32767 }
+    v.to_i16()
+}
+
+/// Fills both copies of one thread's gain picture for Two Faces.
+@export("sa_field_two") @overflow(wrap) pub fn field_two(mut g: [i16], eye: [u16], blue: [u16], seen: [u8], hidden: [u8], care: [u8], under: [u8], lut: [i32], a: i32, ink_eye: i32, ink_blue: i32) -> u32 {
+    if g.len() != 131072 || eye.len() != 65536 || blue.len() != 65536 || seen.len() != 65536 || hidden.len() != 65536 || care.len() != 65536 || under.len() != 65536 || lut.len() != 8192 { return 0 }
+    for y in 0..256 {
+        for x in 0..256 {
+            let p: u64 = y * 256 + x
+            let v = gain_two(eye, blue, seen, hidden, care, under, lut, p, a, ink_eye, ink_blue)
+            g[(x * 256 + y) & 131071] = v
+            g[(65536 + p) & 131071] = v
+        }
+    }
+    1
+}
+
+/// Winds one run of one colour over whatever is already there.
+@export("sa_wind_two") @overflow(wrap) pub fn wind_two(g: std.ffi.MutPtr<i16>, glen: u32, mut eye: [u16], mut blue: [u16], seen: [u8], hidden: [u8], care: [u8], under: [u8], lut: [i32], geom: [i32], mut id: [i32], mut row: [i32], nails: u32, mut out: [i32], a: i32, start: u32, ink_eye: i32, ink_blue: i32) -> u32 {
+    if glen != 131072 || eye.len() != 65536 || blue.len() != 65536 || seen.len() != 65536 || hidden.len() != 65536 || care.len() != 65536 || under.len() != 65536 || lut.len() != 8192 { return 0 }
+    let n: u64 = nails.to_u64()
+    let at: u64 = start.to_u64()
+    let done: u64 = 0
+    while done < out.len() {
+        let pick = provide { std.Unsafe } { choose(g, geom, id, mut row, n, at) }
+        if pick == n { break }
+        let c: u64 = id[at * n + pick].to_u64()
+        row[at * n + pick] = 0
+        row[pick * n + at] = 0
+        id[at * n + pick] = -1
+        id[pick * n + at] = -1
+        let where: u64 = geom[c * 5].to_u64()
+        let col = where < 65536
+        let line: u64 = (where >> 8) & 255
+        let pos: i32 = geom[c * 5 + 2]
+        let cover: i32 = (a * geom[c * 5 + 4]) >> 8
+        for _i in 0..geom[c * 5 + 1].to_u64() {
+            let k: u64 = (pos >> 16).to_u64()
+            let u: i32 = (cover * ((pos >> 10) & 63)) >> 6
+            for j in 0..2 {
+                let x = if col { line } else { k + j }
+                let y = if col { k + j } else { line }
+                let p = y * 256 + x
+                let part: i32 = if j == 1 { u } else { cover - u }
+                if part > 1024 { part = 1024 }
+                let e: i32 = eye[p & 65535].to_i32()
+                let b: i32 = blue[p & 65535].to_i32()
+                eye[p & 65535] = (e + (((ink_eye - e) * part) >> 10)).to_u16()
+                blue[p & 65535] = (b + (((ink_blue - b) * part) >> 10)).to_u16()
+                let v = gain_two(eye, blue, seen, hidden, care, under, lut, p, a, ink_eye, ink_blue)
+                provide { std.Unsafe } {
+                    g.write_at((x * 256 + y) & 131071, v)
+                    g.write_at((65536 + p) & 131071, v)
+                }
+            }
+            line += 1
+            pos = pos + geom[c * 5 + 3]
+        }
+        out[done] = pick.to_i32()
+        done += 1
+        at = pick
+    }
+    done.to_u32()
+}
