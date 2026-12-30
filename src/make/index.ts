@@ -6,10 +6,10 @@ import icon from "./icon.png" with { type: "file" };
 import worker from "./offline.js" with { type: "file" };
 import { join, readPart, type Part } from "./recover.ts";
 import { link, loop, p, Shell } from "./shell.ts";
-import { begin, fromFile, savedBuilds, type Saved } from "./store.ts";
+import { begin, fromFile, originOf, savedBuilds, type Saved } from "./store.ts";
 import { lost } from "./screens/help.ts";
 import "./make.css";
-export { savedBuilds, type Saved };
+export { originOf, savedBuilds, type Saved };
 export { forget as forgetBuild } from "./store.ts";
 
 /** Opens the maker's screens inside `root`. Close saves, removes them and calls `closed`. */

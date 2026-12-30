@@ -6,6 +6,8 @@ import { linesOf } from "./lines.ts";
 
 export type Stage = "setup" | "template" | "check" | "safe" | "wind" | "end";
 export type Saved = {
+  /** Which design it came from, so that opening the same design again carries on with this build. */
+  origin?: string;
   version: 1; id: string; name: string; begun: number; touched: number; stage: Stage;
   wish: Wish; plan: Plan; board: Board;
   /** Lines on the board, and the line to stop at. */
@@ -25,12 +27,14 @@ export type Saved = {
 };
 
 const even = (w: Wish) => { const b: Board = { ringMm: 500, count: w.nails.length, gaps: [] }; return layNails(b).every((n, i) => Math.hypot(n[0] - w.nails[i]![0], n[1] - w.nails[i]![1]) < .004); };
+/** A short name for a design: the same lines always give the same one. */
+export const originOf = (p: Plan) => { let a = 2166136261; for (const v of [...p.path, -1, ...p.second?.path ?? []]) a = Math.imul(a ^ v + 7, 16777619); return `${p.path.length}.${(a >>> 0).toString(36)}`; };
 /** A new build from a finished design. Rings are rounded to a size a person would cut. */
 export function begin(start: { plan: Plan; wish: Wish; name: string }): Saved {
   const { plan, wish, name } = start, raw = wish.boardMm * 2 * RADIUS, half = Math.round(raw / 50) * 50, ringMm = Math.abs(half - raw) < raw * .04 ? half : Math.round(raw / 10) * 10;
   const board: Board = { ringMm, count: wish.nails.length, gaps: [] }, now = Date.now(); if (!even(wish)) throw new Error("make: the design's nails must sit evenly on a ring, nail 0 at the top, going clockwise");
   const { wound: _, woundSecond: __, ...clean } = wish;
-  return { version: 1, id: `${now.toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`, name: name.trim(), begun: now, touched: now, stage: "setup", wish: { ...clean, nails: layNails(board), boardMm: boardMm(board), ground: wish.hidden ? "light" : wish.ground },
+  return { origin: originOf(plan), version: 1, id: `${now.toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`, name: name.trim(), begun: now, touched: now, stage: "setup", wish: { ...clean, nails: layNails(board), boardMm: boardMm(board), ground: wish.hidden ? "light" : wish.ground },
     plan, board, done: 0, finish: linesOf(plan).length, rev: 1, printed: 0, pace: [], seconds: 0, days: [], bought: [], paper: "A4", voice: { every: 9, where: false } };
 }
 
@@ -50,8 +54,9 @@ export function settle(s: Saved, quick: string | null): Saved {
   try { const [done, touched] = JSON.parse(quick!) as [number, number]; if (touched > s.touched && Number.isInteger(done) && done >= 0) return { ...s, done: Math.min(done, s.finish), touched }; } catch { /* no quick record */ }
   return s;
 }
+/** Every build on this device: the ones with thread on them first, then the newest. */
 export async function savedBuilds(): Promise<Saved[]> {
-  try { const all = await act<Saved[]>("readonly", b => b.getAll()); return all.map(s => settle(s, localStorage.getItem(at(s.id)))).filter(s => !broken(s)).sort((a, b) => b.touched - a.touched); } catch { return []; }
+  try { const all = await act<Saved[]>("readonly", b => b.getAll()); return all.map(s => settle(s, localStorage.getItem(at(s.id)))).filter(s => !broken(s)).sort((a, b) => +!!b.done - +!!a.done || b.touched - a.touched); } catch { return []; }
 }
 
 // ---- as a file

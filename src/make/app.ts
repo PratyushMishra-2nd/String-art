@@ -44,7 +44,8 @@ export class Make {
   // ---- saving
   /** After every line. The place is on the device before the next tap. */
   place() { this.s.touched = Date.now(); const quick = keepPlace(this.s); clearTimeout(this.later); if (!quick || this.s.done % 10 === 0) void this.save(); else this.later = window.setTimeout(() => void this.save(), 1500); }
-  async save() { clearTimeout(this.later); this.s.touched = Date.now(); this.saves = await keep(this.s); return this.saves; }
+  /** A build is put away from the first step after set-up. Before that it is only a look round. */
+  async save() { clearTimeout(this.later); if (this.s.stage === "setup" && !this.s.done) return true; this.s.touched = Date.now(); this.saves = await keep(this.s); return this.saves; }
   private hidden = () => { if (document.visibilityState === "hidden") { void this.save(); this.wind.rest(); } };
   /** The same build open in another tab: follow it, so that neither writes over the other. */
   private other = (e: StorageEvent) => { if (e.key !== `make.at.${this.s.id}` || !e.newValue) return; try { const [done, touched] = JSON.parse(e.newValue) as [number, number]; if (touched > this.s.touched && done !== this.s.done && done <= this.s.finish) { this.s.done = done; this.s.touched = touched; if (this.shell.el.dataset.view === "wind") this.wind.show(); } } catch { /* not ours */ } };
