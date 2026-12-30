@@ -36,8 +36,9 @@ function pack(grey: Float32Array, care: Float32Array): Portrait { const g = new 
 export function shape(c: Cut, fast = false): { portrait: Portrait; measure: Measure | null } {
   const L = map(i => (.26 * c.rgba[i * 4]! + .62 * c.rgba[i * 4 + 1]! + .12 * c.rgba[i * 4 + 2]!) / 255);
   if (!c.faces.length) { // a pet or an object: keep the whole scene, care about places with structure
-    const [a, b] = shares(L, ring, [.01, .99]) as [number, number], u = L.map(v => clamp((v - a) / (b - a || 1))), wide = blur(u, n / 16), rough = blur(map(i => Math.abs(u[i]! - wide[i]!)), n * .025), top = shares(rough, ring, [.95])[0]! || 1, e = c.inside;
-    return { portrait: pack(e ? map(i => u[i]! * e[i]! + BACK * (1 - e[i]!)) : u, map(i => 12 + 26 * clamp(rough[i]! / top))), measure: null };
+    let seen = 0; for (let i = 0; i < N; i++) if (ring[i] && c.person[i]! > .6) seen++; const pet = seen > N * .04, near = blur(c.person.map(v => clamp((v - .15) / .4)), 3), keep = pet ? near.map(v => .2 + .8 * v) : new Float32Array(N).fill(1); // a pet's surroundings are quietened, not cut away: the model was made for people and leaves holes
+    const [a, b] = shares(L, pet ? map(i => ring[i]! * near[i]!) : ring, [.01, .99]) as [number, number], u = L.map(v => clamp((v - a) / (b - a || 1))), wide = blur(u, n / 16), rough = blur(map(i => Math.abs(u[i]! - wide[i]!)), n * .025), top = shares(rough, ring, [.95])[0]! || 1, e = c.inside;
+    return { portrait: pack(map(i => BACK + (u[i]! - BACK) * keep[i]! * (e?.[i] ?? 1)), map(i => 12 + 26 * clamp(rough[i]! / top) * keep[i]!)), measure: null };
   }
   // 1. the person alone: no one else, and nothing past the photo's edge
   const person = c.person.slice(), gone = new Float32Array(N); if (c.inside) for (let i = 0; i < N; i++) { person[i]! *= c.inside[i]!; gone[i] = 1 - c.inside[i]!; }

@@ -44,7 +44,10 @@ test("a second person is taken out, and the first is left whole", () => {
   const g = shape({ ...both, others: [other] }).portrait.grey; expect(g[at(225, 128)]).toBe(g[corner]!); expect(Math.abs(g[cheek]! - alone[cheek]!)).toBeLessThan(6);
 });
 test("past the photo's edge there is only backdrop", () => { const inside = new Float32Array(N).map((_, i) => i % n > 90 ? 1 : 0), g = shape(face(brown, wall, undefined, { inside })).portrait.grey; expect(g[at(84, 128)]).toBe(g[corner]!); });
-test("without a face the whole scene stays, for a pet or a thing", () => { const c = face(brown, wall), r = shape({ ...c, faces: [] }); expect(r.measure).toBeNull(); expect(r.portrait.grey[corner]!).toBeGreaterThan(230); expect(r.portrait.grey[cheek]!).toBeLessThan(150); });
+test("without a face the whole scene stays, and behind a pet it goes quiet", () => {
+  const c = face(brown, wall), thing = shape({ ...c, faces: [], person: new Float32Array(N) }), pet = shape({ ...c, faces: [] }); expect(thing.measure).toBeNull(); expect(thing.portrait.grey[corner]!).toBeGreaterThan(230); expect(thing.portrait.grey[cheek]!).toBeLessThan(150);
+  const back = .45 * 255; expect(Math.abs(pet.portrait.grey[corner]! - back)).toBeLessThan(Math.abs(thing.portrait.grey[corner]! - back) / 3);
+});
 test("the blur keeps a flat picture flat and the total of a dot", () => { expect(blur(new Float32Array(N).fill(.5), 9).every(v => Math.abs(v - .5) < 1e-4)).toBe(true); const dot = new Float32Array(N); dot[at(128, 128)] = 1; expect(blur(dot, 4).reduce((a, b) => a + b)).toBeCloseTo(1, 3); });
 
 describe("what we tell people", () => {

@@ -47,3 +47,11 @@ export function square(f: Finder, p: OffscreenCanvas, b: Face): Square {
   let side = Math.max(b.h * 1.5, tall * 1.2, b.w * 1.75) * .92; if (side > room) side = Math.max(b.h * 1.3, b.w * 1.4, room); // a tight photo: come closer rather than invent pixels
   const cy = chin - tall / 2 + side * .015, into = (v: number, max: number) => side >= max ? max / 2 : clamp(v, side / 2, max - side / 2); return { x: clamp(into(b.x, p.width), b.x - side * .12, b.x + side * .12), y: clamp(into(cy, p.height), cy - side * .12, cy + side * .12), side };
 }
+/** No face: a pet, if the small model sees one (it was made for people, but finds animals too), else the biggest square in the middle. */
+export function thing(f: Finder, p: OffscreenCanvas): Square {
+  const W = p.width, H = p.height, L = Math.max(W, H), m = f.quick(cut(p, W / 2, H / 2, L, SIZE)).person, x0 = (L - W) / 2 / L * SIZE, y0 = (L - H) / 2 / L * SIZE, across = new Float32Array(SIZE), down = new Float32Array(SIZE); let all = 0;
+  for (let y = Math.ceil(y0); y < SIZE - y0; y++) for (let x = Math.ceil(x0); x < SIZE - x0; x++) { const v = m[y * SIZE + x]!; if (v > .6) { across[x]! += v; down[y]! += v; all += v; } }
+  if (all < SIZE * SIZE * .02) return { x: W / 2, y: H / 2, side: Math.min(W, H) };
+  const ends = (a: Float32Array) => { let l = 0, r = SIZE - 1, s = 0; while ((s += a[l]!) < all * .01) l++; s = 0; while ((s += a[r]!) < all * .01) r--; return [l, r + 1] as const; }, [l, r] = ends(across), [t, b] = ends(down), k = L / SIZE;
+  return { x: (l + r) / 2 * k - (L - W) / 2, y: (t + b) / 2 * k - (L - H) / 2, side: Math.min(L, Math.max(Math.max(r - l, b - t) * 1.06, Math.hypot(r - l, b - t) * .92) * k) };
+}

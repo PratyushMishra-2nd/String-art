@@ -1,8 +1,8 @@
 // What to tell someone about their photo, in plain words. Limits were set by eye on the test photos: see council/1-prep.md.
 import type { Measure } from "./shape.ts";
 export const say = {
-  none: "I can't find a face. For a pet or a thing, move the ring over it.",
-  two: "There are two people here. Two faces don't fit well in one ring, so make one portrait each.",
+  none: "I can't find a person's face. For a pet, move the ring close around its face.",
+  two: "There are two people here. Two faces don't fit well in one ring, so make one portrait of each.",
   many: "There are several people here. Tap the face you want.",
   small: "The face is very small in this photo. A closer photo will look more like them.",
   turned: "The face is turned to the side. A photo looking at the camera works better.",
