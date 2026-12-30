@@ -11,7 +11,8 @@ export const startEngine: StartEngine = ({ only } = {}) => {
   worker.onmessage = ({ data }: MessageEvent<Answer>) => { if (data.id !== busy?.id) return; const j = busy; data.plan ? j.done(data.plan) : j.fail(new Error(data.why)); go(); };
   worker.onerror = e => { if (!dead) stop(dead = new Error(e.message || "the engine's worker did not start")); };
   return {
-    solve: wish => new Promise((done, fail) => { if (dead) return fail(dead); next?.done(null); next = { id: ++count, wish, done, fail }; if (!busy) go(); }),
+    // The copy is taken here, so a wish that cannot be sent to the worker fails on its own, and one that waits does not change under us.
+    solve: async asked => { const wish = structuredClone(asked); return new Promise((done, fail) => { if (dead) return fail(dead); next?.done(null); next = { id: ++count, wish, done, fail }; if (!busy) go(); }); },
     close() { if (!dead) { dead = new Error("the engine is closed"); stop(null); } },
   };
 };

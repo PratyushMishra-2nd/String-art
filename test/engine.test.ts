@@ -76,5 +76,11 @@ describe("the worker", () => {
   const w = wish({ portrait: face("mona") });
   test("answers the newest wish and drops the ones that never started", async () => { const e = startEngine(), [a, b, c] = await Promise.all([e.solve(w), e.solve({ ...w, lines: 100 }), e.solve({ ...w, lines: 200 })]); expect(a!.path.length).toBe(3001); expect(a!.engine).toBe("blood"); expect(b).toBeNull(); expect(c!.path).toEqual(a!.path.slice(0, 201)); e.close(); });
   test("can be told to use TypeScript", async () => { const e = startEngine({ only: "typescript" }), p = await e.solve({ ...w, lines: 100 }); expect(p!.engine).toBe("typescript"); e.close(); });
+  test("a wish that cannot be sent to the worker fails alone, whether the engine is free or busy", async () => {
+    const e = startEngine(), odd = { ...w, extra: () => 1 } as Wish, gone = new Uint8Array(65536); structuredClone(gone, { transfer: [gone.buffer] });
+    const ends = (p: Promise<Plan | null>) => Promise.race([p.then(v => v && v.path.length - 1, () => "refused"), Bun.sleep(6000).then(() => "hangs")]);
+    try { expect(await ends(e.solve(odd))).toBe("refused"); expect(await ends(e.solve({ ...w, portrait: { grey: gone, care: gone } }))).toBe("refused"); expect(await ends(e.solve({ ...w, lines: 100 }))).toBe(100);
+      expect(await Promise.all([e.solve(w), e.solve({ ...w, lines: 200 }), e.solve(odd)].map(ends))).toEqual([3000, 200, "refused"]); expect(await ends(e.solve({ ...w, lines: 100 }))).toBe(100); } finally { e.close(); } }, 30000);
+  test("a waiting wish does not change when the caller reuses its photo", async () => { const e = startEngine(), grey = w.portrait.grey.slice(), first = e.solve(w), waiting = e.solve({ ...w, portrait: { ...w.portrait, grey } }); grey.fill(0); expect((await waiting)!.path).toEqual((await first)!.path); e.close(); });
   test("reports a bad wish, and a closed engine never leaves a wish hanging", async () => { const e = startEngine(); await expect(e.solve({ ...w, nails: [] })).rejects.toThrow("nails"); const last = e.solve(w); e.close(); expect(await last).toBeNull(); await expect(e.solve(w)).rejects.toThrow("closed"); });
 });
