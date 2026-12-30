@@ -1,7 +1,7 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { bytes, face, FACES, ring, uneven, wish } from "../bench/faces.ts";
 import { draw } from "../bench/draw.ts";
-import type { Nail, Plan, Wish } from "../src/engine/contract.ts";
+import type { Nail, Plan, Portrait, Wish } from "../src/engine/contract.ts";
 import { startEngine } from "../src/engine/index.ts";
 import { typescriptKernel, wasmKernel } from "../src/engine/kernel.ts";
 import { pick } from "../src/engine/pick.ts";
@@ -54,6 +54,14 @@ test("lips in a dark beard are never asked to be lighter than the skin, and teet
   block(70, 40, 116, 180, 170, 30); block(80, 140, 96, 70, 30, 30); block(110, 160, 36, 9, 150, 60);
   for (const ground of ["light", "two"] as const) { ask({ grey, care }, ground, 1, out); expect(at(128, 164)).toBeGreaterThan(at(90, 180)); expect(at(128, 164)).toBeLessThanOrEqual(at(128, 80)); }
   block(110, 160, 36, 9, 250, 60); for (const ground of ["light", "dark"] as const) { ask({ grey, care }, ground, 1, out); expect(at(128, 164)).toBeGreaterThan(at(128, 80) + 25); }
+});
+
+describe("skin", () => {
+  const asked = (p: Portrait) => { const out = new Uint8Array(65536); ask(p, "light", 1, out); return out; };
+  test("dark skin is asked for much darker than light skin, and teeth in it stay light", () => {
+    const person = (tone: number) => { const grey = new Uint8Array(65536).fill(115), care = new Uint8Array(65536).fill(10); for (let y = 40; y < 220; y++) for (let x = 70; x < 186; x++) { const i = y * 256 + x, teeth = y > 150 && y < 162 && x > 105 && x < 150; grey[i] = teeth ? 235 : tone + (x * 7 + y * 13) % 9; care[i] = teeth ? 60 : 28; } return asked({ grey, care }); }, at = 90 * 256 + 128, mouth = 156 * 256 + 128;
+    const dark = person(95), light = person(180); expect(light[at]! - dark[at]!).toBeGreaterThan(70); expect(dark[mouth]! - dark[at]!).toBeGreaterThan(60); });
+  test("rubbing an eye, a smile or the whole face hardly changes the tones asked for", () => { for (const n of FACES) { const p = face(n), plain = asked(p); for (const [x0, x1, y0, y1] of [[80, 176, 95, 115], [95, 160, 150, 185], [60, 196, 50, 210]] as const) { const care = p.care.map((c, i) => { const x = i % 256, y = i >> 8; return x > x0 && x < x1 && y > y0 && y < y1 ? c + 22 : c; }); const now = asked({ grey: p.grey, care }); expect(Math.max(...now.map((v, i) => Math.abs(v - plain[i]!)))).toBeLessThan(8); } } });
 });
 
 test("a light-thread portrait does not burn out: most of the face keeps room above it, and hair is much darker than skin", () => {
