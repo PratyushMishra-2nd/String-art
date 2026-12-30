@@ -51,6 +51,14 @@ input[type=range]:active::-webkit-slider-thumb { background: var(--flour); }
 textarea { width: 100%; min-height: 76px; padding: 12px 14px; border: 2px solid var(--flour); border-radius: 18px; background: var(--floor-deep); color: var(--flour); font: inherit; font-size: 1.05rem; resize: vertical; } textarea::placeholder { color: var(--flour-soft); }
 .blue { color: #b9c4ff; } .yellow { color: #ffdf5c; }
 
+/* on the wall: the page's words step aside, and the room spreads from the ring */
+#panel, #floor { transition: opacity .55s var(--out); } .bare #panel { opacity: 0; } .bare #board { visibility: hidden; }
+#wall, #wall .stage { position: fixed; inset: 0; z-index: 5; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; } #wall canvas { display: block; width: 100%; height: 100%; } #wall .stage { cursor: none; } #wall .stage:focus-visible { outline-offset: -5px; }
+#wall .glow { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(rgb(255 246 224) 24%, rgb(255 232 190 / .4) 34%, transparent 70%); pointer-events: none; opacity: 0; transition: opacity .5s; } #wall .cold { background: radial-gradient(rgb(214 226 255) 24%, rgb(120 155 255 / .5) 34%, transparent 70%); } #wall.ready .glow { opacity: 1; }
+#wall .bar { position: absolute; z-index: 6; left: 50%; bottom: 22px; translate: -50% 0; display: flex; align-items: center; gap: 6px 22px; padding: 4px 20px; border-radius: 30px; background: var(--floor-deep); white-space: nowrap; opacity: 0; transition: opacity .5s var(--out); } #wall.ready .bar { opacity: 1; }
+#wall .steps { display: flex; align-items: center; gap: 12px; color: var(--flour-soft); } #wall .steps input { width: clamp(180px, 22vw, 340px); } #wall .text { padding-top: 3px; }
+#wall .hint { position: absolute; z-index: 6; left: 50%; bottom: 92px; translate: -50% 0; padding: 9px 18px 7px; border-radius: 18px; background: var(--floor-deep); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .6s var(--out); } #wall.ready .hint.on:not(.used) { opacity: 1; }
+
 @media (min-width: 560px) and (min-aspect-ratio: 11/10) {
   #open { grid-template: 100% / minmax(0, 1fr) auto; height: max(100dvh, 340px); min-height: 0; align-items: center; column-gap: clamp(32px, 5.5vw, 110px); padding: 4dvh clamp(28px, 5vw, 90px); }
   #board { grid-area: 1 / 2; width: min(92dvh, 56vw); }

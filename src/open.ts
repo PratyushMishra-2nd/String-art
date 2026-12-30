@@ -8,6 +8,7 @@ import { bringBack, forgetBuild, fromPaper, openMake, originOf, savedBuilds, typ
 import opening from "./opening.json";
 import { cropOf, frame, live, readPhoto, warm, type Crop, type Found } from "./photo/index.ts";
 import { circle, Winder } from "./thread.ts";
+import { canDraw } from "./wall/able.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches, board = $("board"), panel = $("panel"), over = $<HTMLCanvasElement>("photo-over"), eye = $<HTMLVideoElement>("eye"), file = $<HTMLInputElement>("file");
@@ -69,12 +70,12 @@ const compare = () => { const b = h("button", { class: "text", type: "button" },
 const fail = (e: unknown, back: () => void) => { console.error(e); screen("That didn't work", note((e as Error)?.message || "Something went wrong."), h("div", { class: "ways" }, loop("Try again", back))); };
 
 // ---- the way back ----
-type Step = "home" | "camera" | "gift" | "who" | "choose" | "fix" | "keep" | "hide" | "give" | "builds" | "make";
+type Step = "home" | "camera" | "gift" | "who" | "choose" | "fix" | "keep" | "hide" | "give" | "builds" | "make" | "wall";
 let popping = false, maker: { close(): void } | null = null, present: Gift | null = null; const depth = () => (history.state?.depth ?? 0) as number;
 /** Every screen is a step that the phone's own Back button undoes. */
 function step(s: Step) { if (!popping && history.state?.step !== s) history.pushState({ step: s, depth: depth() + 1 }, ""); }
 const backOr = (go: () => void) => () => { if (depth() > 0) history.back(); else go(); };
-const steps: Record<Step, () => unknown> = { home: () => home(), camera: () => camera(), gift: () => present ? gift(present) : home(), who: () => shot ? who() : home(), choose: () => shot ? choose() : home(), fix: () => shot && plan ? fix() : home(), keep: () => plan ? keep() : home(), hide: () => plan ? hide() : home(), give: () => plan ? give() : home(), builds: () => builds(), make: () => plan ? keep() : home() };
+const steps: Record<Step, () => unknown> = { home: () => home(), camera: () => camera(), gift: () => present ? gift(present) : home(), who: () => shot ? who() : home(), choose: () => shot ? choose() : home(), fix: () => shot && plan ? fix() : home(), keep: () => plan ? keep() : home(), hide: () => plan ? hide() : home(), give: () => plan ? give() : home(), builds: () => builds(), make: () => plan ? keep() : home(), wall: () => plan ? keep() : home() };
 addEventListener("popstate", e => { const s = e.state?.step as Step | undefined; if (!s) return; popping = true; try { if (maker) { const m = maker; maker = null; m.close(); } void steps[s](); } finally { popping = false; } });
 /** The design outlives a reload, because phones throw pages away when another app needs the memory. */
 const pack = (v: unknown) => JSON.stringify(v, (_, x) => x instanceof Uint8Array ? { b64: btoa(Array.from(x, c => String.fromCharCode(c)).join("")) } : x), unpack = (t: string) => JSON.parse(t, (_, x) => typeof x?.b64 === "string" ? Uint8Array.from(atob(x.b64), c => c.charCodeAt(0)) : x);
@@ -161,8 +162,18 @@ function fix() {
 function keep() {
   if (!wish || !plan) return; step("keep"); const w = wish, metres = Math.round(length(plan, w)), two = !!plan.second; if (onBoard !== plan) void put(plan, w, false); remember(); const n = winder.lines;
   screen(two ? "Two people. One ring." : "This is one thread", note(two ? `${count(n)} lines, in blue and yellow. In blue light, the second person appears.` : `${count(n)} lines, ${count(metres)} metres, never cut.`),
-    two ? reveal() : null, h("div", { class: "ways" }, loop("Give it to someone", give), loop("Make it for real", () => make({ plan: plan!, wish: wish!, name: "My portrait" }), true)),
-    h("div", { class: "row" }, two ? (single ? text("Bring back one person", () => { ({ wish, plan } = single!); single = null; void put(plan!, wish!, true); keep(); }) : null) : text("Hide someone behind them", hide), shot ? text(two ? "Another photo" : "Change it", two ? pick : fix) : text("Choose another photo", pick)));
+    two ? reveal() : null, h("div", { class: "ways" }, loop("Give it to someone", give), loop("Make it for real", () => make({ plan: plan!, wish: wish!, name: "My portrait" }), true), roomy.matches && canDraw() ? loop("See it on the wall", () => void hang(), true) : null),
+    sorry ? note(sorry, "advice") : null, h("div", { class: "row" }, two ? (single ? text("Bring back one person", () => { ({ wish, plan } = single!); single = null; void put(plan!, wish!, true); keep(); }) : null) : text("Hide someone behind them", hide), shot ? text(two ? "Another photo" : "Change it", two ? pick : fix) : text("Choose another photo", pick))); sorry = "";
+}
+// ---- on the wall: laptops only, and loaded only when asked for ----
+const roomy = matchMedia("(min-width: 900px) and (min-height: 560px)"), NO_WALL = "This browser could not draw the wall. Your portrait is safe."; let sorry = "";
+async function hang() {
+  const mine = shownAt, p = plan!, w = wish!, page = $("open"), bare = (on: boolean) => { page.classList.toggle("bare", on); page.inert = on; };
+  try {
+    const { openWall } = await import("./wall/index.ts"); if (mine !== shownAt) return; turn++; if (winder.done < winder.lines) winder.to(winder.lines); const blue = winder.secret > .5;
+    const wall = openWall({ plan: p, wish: w, from: () => board.getBoundingClientRect(), blue, still, covered: () => { bare(true); winder.secret = 0; winder.show(); }, uncovered: () => bare(false), leave: () => history.back(), lost: () => { sorry = NO_WALL; history.back(); }, save: b => save(fileOf(b, "on-the-wall")) });
+    step("wall"); maker = wall;
+  } catch (e) { console.error(e); bare(false); if (mine === shownAt) { sorry = NO_WALL; keep(); } }
 }
 /** Metres of thread on the board. */
 function length(p: Plan, w: Wish) { const one = (a: number[]) => { let d = 0; for (let i = 1; i < a.length; i++) { const u = w.nails[a[i - 1]!]!, v = w.nails[a[i]!]!; d += Math.hypot(u[0] - v[0], u[1] - v[1]); } return d; }; return (one(p.path) + (p.second ? one(p.second.path) : 0)) * w.boardMm / 1000; }
@@ -221,7 +232,7 @@ function enter(open: (root: HTMLElement) => { close(): void }) { leave?.(); leav
 function back() { $("make").hidden = true; $("make").replaceChildren(); $("open").hidden = false; floor.layout(); if (!maker) return; maker = null; backOr(home)(); }
 
 // ---- begin ----
-let calm = 0; function frameLoop() { if (!$("open").hidden) floor.draw(); if (!still) requestAnimationFrame(frameLoop); }
+let calm = 0; function frameLoop() { if (!$("open").hidden && !maker) floor.draw(); if (!still) requestAnimationFrame(frameLoop); }
 addEventListener("resize", () => { clearTimeout(calm); floor.layout(); floor.draw(); }); document.fonts.ready.then(() => { floor.layout(); floor.draw(); }); requestAnimationFrame(frameLoop);
 if (still) new MutationObserver(() => requestAnimationFrame(() => { floor.layout(); floor.draw(); })).observe(panel, { childList: true, subtree: true });
 else { addEventListener("pointermove", e => floor.point(e.pointerType !== "mouse" ? null : [e.clientX + scrollX, e.clientY + scrollY])); document.documentElement.addEventListener("pointerleave", () => floor.point(null)); }

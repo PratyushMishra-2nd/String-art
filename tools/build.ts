@@ -4,9 +4,11 @@ import { Glob } from "bun";
 import { POLICY } from "./policy.ts";
 await rm("dist", { recursive: true, force: true });
 const workers = [...new Glob("src/*/worker.ts").scanSync(".")].map(p => p.replaceAll("\\", "/"));
-const made = await Bun.build({ entrypoints: ["src/index.html", ...workers], root: "src", outdir: "dist", minify: true });
-if (!made.success) { for (const l of made.logs) console.error(l); process.exit(1); }
-for (const f of made.outputs) console.log(`${(f.size / 1024).toFixed(1).padStart(8)} KB  ${f.path.replaceAll("\\", "/").split("/dist/").pop()}`);
+// "See it on the wall" is a file of its own, fetched when asked for. Workers stay whole, so they start with one request.
+for (const [entrypoints, splitting] of [[["src/index.html"], true], [workers, false]] as const) {
+  const made = await Bun.build({ entrypoints: [...entrypoints], root: "src", outdir: "dist", minify: true, splitting }); if (!made.success) { for (const l of made.logs) console.error(l); process.exit(1); }
+  for (const f of made.outputs) console.log(`${(f.size / 1024).toFixed(1).padStart(8)} KB  ${f.path.replaceAll("\\", "/").split("/dist/").pop()}`);
+}
 // The page carries the policy itself. Workers only obey a header, so a host has to send it: Cloudflare Pages and Netlify read this file.
 const page = await Bun.file("dist/index.html").text(); await Bun.write("dist/index.html", page.replace("<head>", `<head><meta http-equiv="Content-Security-Policy" content="${POLICY}">`));
 await Bun.write("dist/_headers", `/*\n  Content-Security-Policy: ${POLICY}\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n`);
