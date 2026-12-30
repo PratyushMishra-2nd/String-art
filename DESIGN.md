@@ -199,7 +199,7 @@ A 3px flour line with round ends, one unbroken curve.
 - On a new screen it is **pulled** from the board round the new buttons (650 to 750ms, easing out). It never fades and is never cut.
 
 ### The dots
-Flour dots, 1.7px radius, on a 34px offset grid, about a third strength. None under the board, words or buttons. The film and picture use the same grid at 60px spacing and 3px radius.
+Flour dots, 1.7px radius, on a 34px offset grid, about a third strength. None under the board, words or buttons. The film and picture use the same grid at 60px spacing and 3px radius, and their own line: off the ring, down the right, and round under the words.
 
 ### The board
 A chalk disc with nails as small dark dots round the rim. It stays in place from screen to screen; a new plan unwinds the old thread and winds the new. Holding "Hold to see the photo" shows the photo in the ring. Rubbing shows a crosshair; moving the photo shows a grab hand. On the maker's side it also carries nail numbers, the template pages, or the current line in needle red.
@@ -215,7 +215,7 @@ A chalk disc with nails as small dark dots round the rim. It stays in place from
 Round previews in a row, each with a name below. Chosen: 3px flour ring, offset. Hover: the same ring at half strength. Faces use the same component. The maker's paper and yes/no choices are round 26px radios; tick boxes are squared with 7px corners.
 
 ### Sliders
-A 3px flour track with a round thumb. Opening side: name left, value right in faded flour, 28px thumb with red centre and flour ring, solid while dragged. Maker's side: full width, 34px solid thumb with a floor-coloured gap round it.
+A 3px flour track with a round thumb. Opening side: name left, value right in faded flour, 28px thumb with red centre and flour ring, solid while dragged. Maker's side: full width, 32px thumb, drawn the same way.
 
 ### Fields and the note box
 - **Note box** (words to go with a gift): deep floor, 2px flour border, rounded 18px, faded-flour placeholder such as "For Amma, from all of us".
