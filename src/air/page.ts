@@ -2,10 +2,11 @@
 import { frame as portraitOf, readPhoto, warm } from "../photo/index.ts";
 import type { Portrait } from "../engine/contract.ts";
 import { Drawing, type Pose } from "./draw.ts";
-import { around, frameFor, spotTurn, type Frame, type V3 } from "./frame.ts";
+import { around, frameFor, spotTurn, stepFrame, type Frame, type V3 } from "./frame.ts";
 import { wind } from "./index.ts";
 import first from "./first.json";
-const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T, root = document.documentElement, room = $("#room"), canvas = $<HTMLCanvasElement>("canvas"), words = $("#words"), hint = $("#hint"), nextB = $<HTMLButtonElement>("#next"), darkB = $<HTMLButtonElement>("#dark"), pickB = $<HTMLButtonElement>("#pick"), file = $<HTMLInputElement>("#file");
+import pair from "./step.json";
+const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T, root = document.documentElement, room = $("#room"), canvas = $<HTMLCanvasElement>("canvas"), words = $("#words"), hint = $("#hint"), nextB = $<HTMLButtonElement>("#next"), darkB = $<HTMLButtonElement>("#dark"), pickB = $<HTMLButtonElement>("#pick"), stepB = $<HTMLButtonElement>("#step"), file = $<HTMLInputElement>("#file");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches, clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10), mix = (a: number, b: number, k: number) => a + (b - a) * k, DEG = Math.PI / 180;
 const NEAR = 1150, FAR = 3050, MOST = 3, TURN = 2 * Math.PI, TORCH_ASIDE = 33 * DEG, NUMBER = ["no", "one", "two", "three", "four"];
 /** Where you stand: the way round, the distance and how far above or below the right height. `torch` is the way round of the torch. */
@@ -52,7 +53,8 @@ let here = -1, dark = false;
 function arrive() {
   if (dark !== at.night > .5) return; const n = nearest(dark ? at.torch : at.turn), on = Math.abs(n.off) < .35 * DEG && (dark ? at.night > .9 : at.night < .1 && Math.abs(at.away - frame.away) < 30 && Math.abs(at.high) < 25) && at.wound === 1 && !busy ? n.i : -1; if (on === here) return; const was = here; here = on;
   if (on < 0) { if (was >= 0) say(""); return; }
-  seen.add(on); const left = people - [...seen].filter(i => i < people).length, heart = on >= people;
+  seen.add(on); if (frame.step) { say(dark ? on ? "And now\nsomeone else." : "The same thread,\ndrawn by light." : on ? "And they turn into\nsomeone else." : "Now take one\nslow step."); return dark ? undefined : tip("Drag slowly. One face turns into the other."); }
+  const left = people - [...seen].filter(i => i < people).length, heart = on >= people;
   if (dark) return say(heart ? "Its shadow is a heart." : left ? "The same thread,\ndrawn by light." : "One lamp.\nEveryone you love.");
   say(heart ? "And from the side,\na heart." : seen.size === 1 ? "Until you stand\nright here." : left ? "Someone else.\nIn the same thread." : people > 1 ? `One thread.\n${NUMBER[people]!.replace(/^./, c => c.toUpperCase())} people.` : "There you are.");
   tip(seen.size >= frame.hoops ? "" : seen.size > 1 ? "Keep walking. There is one more." : people > 1 ? "Drag to walk round it. Someone else is in there." : "Drag to walk round it. Something else is in there.");
@@ -61,11 +63,12 @@ function arrive() {
 // ---- walking ----
 /** Walks to a spot: back from the ball, round it, and up to the footprints. The last stretch is slow, because that is where it happens. */
 function walkTo(turn: number, ms: number, done?: () => void) {
+  if (frame.step && Math.abs(turn - at.turn) < .6) { walk = { t0: 0, ms: 5200, from: at, done, step: (k, a) => ({ ...a, turn: mix(a.turn, turn, ease(k)), away: mix(a.away, frame.away, ease(Math.min(1, k * 2))), high: mix(a.high, 0, ease(Math.min(1, k * 2))) }) }; return wake(); } // one slow step to the side, no nearer and no further
   const from = at, d = turn - from.turn, out = Math.max(from.away, Math.min(2850, 2000 + 900 * Math.min(1, Math.abs(d) / 1)));
   walk = { t0: 0, ms, from, done, step: (k, a) => { const r = k < .3 ? mix(a.away, out, ease(k / .3)) : mix(out, frame.away, ease(clamp((k - .3) / .4, 0, 1))); return { ...a, turn: a.turn + d * ease(k ** .9), away: r, high: mix(a.high, 0, ease(k)) }; } }; wake();
 }
 function next() { // the next one on the way round, to the right
-  tip(""); if (goal.night > .5) { const n = nearest(goal.torch), s = Math.PI / frame.hoops, i = Math.abs(n.off) < 2 * DEG ? n.i : n.i - 1, a = goal.torch - n.off + (Math.abs(n.off) < 2 * DEG ? 1 : 0) * s, to = i + 1 >= frame.hoops ? goal.torch - n.off - s * (frame.hoops - 1) : a, from = at; walk = { t0: 0, ms: 3600, from, step: (k, b) => ({ ...b, torch: mix(b.torch, to, ease(k)), night: 1 }) }; return wake(); }
+  tip(""); if (goal.night > .5) { const n = nearest(goal.torch), i = Math.abs(n.off) < 2 * DEG ? (n.i + 1) % frame.hoops : n.i, to = goal.torch + wrap(spotTurn(frame, i) - goal.torch), from = at; walk = { t0: 0, ms: 3600, from, step: (k, b) => ({ ...b, torch: mix(b.torch, to, ease(k)), night: 1 }) }; return wake(); }
   const n = nearest(at.turn), on = Math.abs(n.off) < 2 * DEG, i = on ? (n.i + 1) % frame.hoops : n.i, t = spotTurn(frame, i); walkTo(at.turn + wrap(t - at.turn), 2600 + 2000 * Math.min(1.6, Math.abs(wrap(t - at.turn))));
 }
 function lights(off: boolean) {
@@ -92,23 +95,37 @@ addEventListener("dragover", e => e.preventDefault()); addEventListener("drop", 
 file.onchange = () => { if (file.files?.length) void use([...file.files]); };
 
 // ---- your own people ----
-let busy = false;
+let busy = false, mine: Portrait[] | null = null;
+/** Nothing can be pressed while thread is being wound. */
+function hold() { const all = [nextB, darkB, pickB, stepB]; busy = true; for (const b of all) b.disabled = true; return () => { busy = false; for (const b of all) b.disabled = false; }; }
 async function use(files: File[]) {
-  busy = true; for (const b of [nextB, darkB, pickB]) b.disabled = true; const back = () => { busy = false; for (const b of [nextB, darkB, pickB]) b.disabled = false; };
+  const back = hold();
   if (goal.night > .5) { at = { ...at, turn: at.torch + TORCH_ASIDE, away: 2900 }; goal = { ...at, night: 0 }; dark = false; darkB.textContent = "Turn off the lights"; root.classList.remove("dark"); nextB.textContent = "Walk me to the next face"; } tip("Looking for faces. Your photos stay on this device."); say("");
   try {
     const found: Portrait[] = []; let careful = await Promise.race([warm(), new Promise<boolean>(ok => setTimeout(() => ok(false), 9000))]).catch(() => false); void careful;
     for (const f of files) { if (found.length >= MOST) break; let image: ImageBitmap; try { image = await createImageBitmap(f, { imageOrientation: "from-image" }); } catch { throw new Error("One of those could not be opened. Try a JPG or PNG."); }
       const { faces } = await readPhoto(image); if (!faces.length && files.length === 1) throw new Error("I can't find a face in that photo. Try one where they look at the camera."); for (const q of faces.slice(0, files.length > 1 ? 1 : MOST)) if (found.length < MOST) found.push(await portraitOf(image, q, null)); }
     if (!found.length) throw new Error("I can't find a face in those photos. Try ones where they look at the camera.");
-    tip(found.length > 1 ? `Winding ${NUMBER[found.length]} people into one thread.` : "Winding them into one thread."); let shown = false;
-    wind({ people: found }, (p, done) => {
-      frame = p.frame; path = p.path; people = found.length; drawing.hang(path, frame); (window as any).plan = p;
-      if (!shown) { shown = true; seen = new Set(); here = -1; const a = { ...at, wound: 0, turn: -Math.PI / frame.hoops / 2 - 22 * DEG, away: 2700, high: 40, night: 0 }; at = a; walk = { t0: 0, ms: 5200, from: a, step: (k, s) => ({ ...s, turn: s.turn + 24 * DEG * ease(k), wound: k * k * (3 - 2 * k) }), done: () => { back(); tip(""); say("A new tangle.", 2200); walkTo(0, 6400); } }; }
-      wake(); if (done) console.info(`${p.engine}: ${p.path.length - 1} lines, first after ${Math.round(p.firstMs)} ms, best after ${Math.round(p.ms)} ms`);
-    }, e => { back(); tip(e.message); });
+    mine = found; windUp(found, false, back);
   } catch (e) { back(); tip(e instanceof Error ? e.message : String(e)); }
 }
+
+/** Winds these people in front of you, then walks you to the first of them. */
+function windUp(who: Portrait[], step: boolean, back: () => void) {
+  tip(who.length > 1 ? `Winding ${NUMBER[who.length]} people into one thread.` : "Winding them into one thread."); let shown = false;
+  wind({ people: who, ...(step ? { frame: stepFrame() } : {}) }, (p, done) => {
+    hang(p.path, p.frame, who.length); (window as any).plan = p; if (!shown) { shown = true; fresh(back); }
+    wake(); if (done) console.info(`${p.engine}: ${p.path.length - 1} lines, first after ${Math.round(p.firstMs)} ms, best after ${Math.round(p.ms)} ms`);
+  }, e => { back(); tip(e.message); });
+}
+function hang(p: number[], f: Frame, n: number) { frame = f; path = p; people = n; drawing.hang(path, frame); stepB.hidden = n < 2; stepB.textContent = f.step ? "All the way round" : "Turn one into another"; }
+function fresh(back: () => void) { seen = new Set(); here = -1; const a = { ...at, wound: 0, turn: (frame.step ? -60 : -90 / frame.hoops - 22) * DEG, away: 2700, high: 40, night: 0 }; at = a; goal = { ...a }; walk = { t0: 0, ms: 5200, from: a, step: (k, s) => ({ ...s, turn: s.turn + 24 * DEG * ease(k), wound: k * k * (3 - 2 * k) }), done: () => { back(); tip(""); say("A new tangle.", 2200); walkTo(0, 6400); } }; wake(); }
+/** The first two people, one step apart, so one turns into the other as you walk past. Press again to spread everyone round the ball. */
+function apart() {
+  const on = !frame.step, back = hold(); if (goal.night > .5) { at = { ...at, turn: at.torch + TORCH_ASIDE }; dark = false; darkB.textContent = "Turn off the lights"; root.classList.remove("dark"); nextB.textContent = "Walk me to the next face"; } at = { ...at, night: 0 }; goal = { ...at }; walk = null; say("");
+  if (mine) return windUp(on ? mine.slice(0, 2) : mine, on, back); tip(""); hang(on ? pair.path : first.path, on ? stepFrame() : frameFor(first.people), on ? 2 : first.people); fresh(back);
+}
+press(stepB, apart);
 
 // ---- begin ----
 try {
@@ -117,5 +134,5 @@ try {
   fit(1); drawing.draw(pose(at)); root.classList.add("ready");
   if (!still) { say("Just a tangle\nof thread."); walk = { t0: 0, ms: 4200, from: at, step: (k, a) => ({ ...a, turn: a.turn + 13 * DEG * k * k * (2 - k), away: a.away - 120 * k * k }), done: () => { setTimeout(() => say(""), 900); walkTo(0, 8200); } }; }
   wake();
-} catch { root.classList.add("ready"); tip("This browser can't draw the room. Try Chrome, Edge or Firefox on a laptop."); for (const b of [nextB, darkB, pickB]) b.hidden = true; }
+} catch { root.classList.add("ready"); tip("This browser can't draw the room. Try Chrome, Edge or Firefox on a laptop."); for (const b of [nextB, darkB, pickB, stepB]) b.hidden = true; }
 (window as any).air = { get at() { return at; }, go: (s: Partial<Stand>) => { walk = null; at = { ...at, ...s }; goal = { ...at }; held = true; wake(); }, draw: () => drawing.draw(pose(at)), drawing: () => drawing, size: fit };
