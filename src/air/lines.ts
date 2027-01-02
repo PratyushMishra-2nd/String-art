@@ -1,7 +1,7 @@
 // Every thread that could be wound, as each eye would see it. This is the one place that makes lines for the sculpture,
 // and it keeps every line inside the picture. The solver relies on that.
 import { seen, type V3 } from "./frame.ts";
-export const S = 256, MOST_NAILS = 720, MOST_VIEWS = 4;
+export const S = 256, MOST_NAILS = 1440, MOST_VIEWS = 8;
 /** The line between nails i < j, when every pair has a number. */
 export const pair = (i: number, j: number, M: number) => i * (2 * M - i - 1) / 2 + j - i - 1;
 export const pairs = (M: number) => M * (M - 1) / 2;

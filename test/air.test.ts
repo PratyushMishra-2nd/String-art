@@ -5,10 +5,12 @@ import { askFor, asksFor, balance, eyeToEye, heart, placeOf, type Person } from 
 import first from "../src/air/first.json";
 import { around, frameFor, hoopTurn, nails, seen, spotTurn, stepFrame } from "../src/air/frame.ts";
 import { typescriptKernel, wasmKernel } from "../src/air/kernel.ts";
+import { unwrap, wrap } from "../src/air/link.ts";
 import { lay, MOST_VIEWS, pair, pairs, S } from "../src/air/lines.ts";
 import { planner } from "../src/air/plan.ts";
+import pair_ from "../src/air/step.json";
 
-const blood = planner(wasmKernel(bytes("../src/air/air.wasm")), "blood"), typescript = planner(typescriptKernel(), "typescript");
+const blood = planner(wasmKernel(bytes("../src/air/air.wasm"), 720, 4), "blood"), typescript = planner(typescriptKernel(720, 4), "typescript");
 const GROUPS = [["mona"], ["mona", "lincoln"], ["jemison", "mona", "lincoln"], ["mona", "lincoln", "jemison", "ride"]];
 /** One unbroken thread: real nails, never the same nail twice running, never the same line twice. */
 const whole = (path: number[], M: number) => { const used = new Set<number>(); let bad = 0; for (let i = 1; i < path.length; i++) { const a = path[i - 1]!, b = path[i]!; if (a === b || !(Math.min(a, b) >= 0 && Math.max(a, b) < M)) bad++; used.add(pair(Math.min(a, b), Math.max(a, b), M)); } expect(bad).toBe(0); expect(used.size).toBe(path.length - 1); };
@@ -26,7 +28,7 @@ describe("the sculpture's planner", () => {
   test("a second plan owes nothing to the one before it", () => { const people = [face("mona"), face("ride")], a = blood({ people, ...QUICK }).path; blood({ people: [face("lincoln"), face("mona"), face("ride")], ...QUICK }); expect(blood({ people, ...QUICK }).path).toEqual(a); });
   test("polishing brings the pictures closer", () => {
     const people = [face("lincoln"), face("jemison")], f = { ...frameFor(2), threadMm: .3 }, asks = asksFor(people, f, 2);
-    const k = typescriptKernel(), plan = planner(k, "typescript"), miss = (polish: number) => { plan({ people, polish, frame: f }); return asks.map((a, v) => { let s = 0; for (let i = 0; i < S * S; i++) { const d = k.tables.look[Math.min(8191, k.tables.dark[v * S * S + i]!)]! / 16 - a.target[i]!; s += d * d * a.care[i]!; } return s; }); };
+    const k = typescriptKernel(720, 4), plan = planner(k, "typescript"), miss = (polish: number) => { plan({ people, polish, frame: f }); return asks.map((a, v) => { let s = 0; for (let i = 0; i < S * S; i++) { const d = k.tables.look[Math.min(8191, k.tables.dark[v * S * S + i]!)]! / 16 - a.target[i]!; s += d * d * a.care[i]!; } return s; }); };
     const rough = miss(0), fine = miss(2); const all = (a: number[]) => a.reduce((p, q) => p + q); expect(all(fine)).toBeLessThan(all(rough) * .99);
   });
   test("a whole sculpture stops by itself, and is the same in both", () => { const people = [face("mona")], b = blood({ people }); expect(b.path).toEqual(typescript({ people }).path); expect(b.path.length).toBeGreaterThan(6000); expect(b.path.length).toBeLessThan(20_000); whole(b.path, 640); });
@@ -55,4 +57,12 @@ describe("a head the photo step has measured", () => {
   const f = stepFrame(), seat = (p: Person, at: ReturnType<typeof placeOf>) => p.head!.eyes.map(e => { const k = at.half / (S / 2), x = (e.x - S / 2) * k, y = (e.y - S / 2) * k; return [at.cx + x * Math.cos(at.turn) - y * Math.sin(at.turn), at.cy + x * Math.sin(at.turn) + y * Math.cos(at.turn)]; });
   test("a wide head is drawn smaller, so the hair stays in the picture", () => { expect(placeOf(headed(128, 150), f).half).toBeLessThan(placeOf(headed(128, 70), f).half); });
   test("one step apart, everyone's eyes are on the same two points, however the head was held", () => { const people = [headed(110, 70, 6), headed(140, 100, -9)], [a, b] = eyeToEye(people, f), p = seat(people[0]!, a!).flat(), q = seat(people[1]!, b!).flat(); p.forEach((v, i) => expect(v).toBeCloseTo(q[i]!, 6)); });
+});
+test("a link carries the whole sculpture, in one unbroken thread, and a broken link is refused", () => {
+  const pairs = (p: number[]) => p.slice(1).map((v, i) => Math.min(v, p[i]!) * 2000 + Math.max(v, p[i]!)).sort((a, b) => a - b).join();
+  for (const [frame, path] of [[frameFor(3), first.path], [stepFrame(), pair_.path]] as const) {
+    const link = wrap({ frame, people: 2, path, note: "अम्मा के लिए" }), g = unwrap(link)!; expect(link.length).toBeLessThan(10000); expect(g.note).toBe("अम्मा के लिए"); expect(pairs(g.path)).toBe(pairs(path)); expect(hoopTurn(g.frame, 1)).toBeCloseTo(hoopTurn(frame, 1), 6);
+    expect(unwrap(link.slice(0, -400))).toBeNull(); expect(unwrap(link.replace(/.{400}(?=\.\d+$)/, ""))).toBeNull();
+  }
+  for (const bad of ["", "#ball=1.", "#ball=1.9.9.9.0....AAAA.5", "#ball=1.2.9999.1.0....AAAA.5", "#for=1"]) expect(unwrap(bad)).toBeNull();
 });

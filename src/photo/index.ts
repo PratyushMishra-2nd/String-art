@@ -12,6 +12,8 @@ function start() {
   worker.onmessage = e => { const w = waiting.get(e.data.id); waiting.delete(e.data.id); if (w) e.data.error ? w.no(new Error(e.data.error)) : w.ok(e.data.value); };
   worker.onerror = e => { for (const w of waiting.values()) w.no(new Error(e.message || "The photo worker could not start")); waiting.clear(); worker = null; }; return worker;
 }
+/** Lets the models and their memory go. The next call starts afresh. */
+export function release() { if (waiting.size) return; worker?.terminate(); worker = null; }
 const ask = (m: object, move: Transferable[] = []) => new Promise<any>((ok, no) => { const id = next++; waiting.set(id, { ok, no }); start().postMessage({ id, ...m }, move); });
 async function about(image: ImageBitmap, m: object) { let photo = names.get(image); if (photo === undefined) names.set(image, photo = photos++); const r = await ask({ ...m, photo }); return r === "again" ? ask({ ...m, photo, image }) : r; } // the photo is copied over once, not on every call
 /** Start loading the models. Call it when "Choose a photo" or "Use my camera" is pressed, or as soon as the page is idle. Safe to call often.

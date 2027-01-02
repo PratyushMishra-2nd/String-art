@@ -75,7 +75,7 @@ void main() {
 }`;
 /** Everything that is not string or metal: the round room, its door, the stool, the marks on the floor and what the polish reflects. */
 export const ROOM_F = `${HEAD}${SETTLED}
-uniform sampler2D shade, plaster, mirror; uniform vec4 spots[4]; uniform int spotCount; out vec4 o;
+uniform sampler2D shade, plaster, mirror; uniform vec4 spots[8]; uniform int spotCount; out vec4 o;
 const vec3 CLAY = vec3(.8, .765, .7), OXIDE = vec3(.33, .07, .043); const float DOOR = 1.955, DEEP = 260., PI = 3.14159265;
 float box2(vec2 p, vec2 b, float r) { p = abs(p) - b + r; return length(max(p, 0.)) + min(max(p.x, p.y), 0.) - r; }
 float cap(vec3 p, vec3 a, vec3 b, float r) { vec3 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)) - r; }

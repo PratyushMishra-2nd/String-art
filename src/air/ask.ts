@@ -24,7 +24,7 @@ export type Place = { half: number; cx: number; cy: number; turn: number };
 export type Ask = { target: Uint8Array; care: Uint8Array; /** 1 where nobody is, so the tone there may change. */ back: Float32Array; at: Place };
 const thread = (tone: number) => -Math.log(Math.max(.004, ((tone / 255) ** 2.2 - .02) / .98)), tone = (thread: number) => 255 * (.02 + .98 * Math.exp(-thread)) ** (1 / 2.2);
 /** The oval around a face, in millimetres: as wide as the hoops leave open. */
-export const oval = (f: Frame) => [f.radius * Math.min(.8, .707 + (f.hoops - 2) * .05), f.radius * .98] as const;
+export const oval = (f: Frame) => [f.radius * Math.min(.9, .707 + (f.hoops - 2) * .05), f.radius * .98] as const;
 
 /** The whole head, hair and all, inside the oval, unless that would make the face too small. */
 export function placeOf(p: Person, f: Frame): Place {

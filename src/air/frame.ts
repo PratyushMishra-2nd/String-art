@@ -8,15 +8,16 @@ export type Frame = {
   threadMm: number;
   /** From the middle of the ball to the eye at a magic spot. */ away: number;
   /** Where the magic spots and the hoops are, in radians round the ball, when they are not evenly spread. */ spots?: number[]; turns?: number[];
+  /** Everyone's eyes are put in the same place, so that one face turns into the next. */ eyes?: boolean;
 };
 const DEG = Math.PI / 180;
-export const MOST_PEOPLE = 4, NAILS = 720;
-/** Two hoops for one or two people, and one more for each person after that. */
-export const frameFor = (people: number): Frame => { const hoops = Math.max(2, Math.min(MOST_PEOPLE, people)); return { hoops, each: hoops === 2 ? 320 : NAILS / hoops, radius: 360, threadMm: .12, away: 2000 }; };
+export const MOST_PEOPLE = 6;
+/** Two hoops for one or two people, and one more for each person after that. Five and six need more nails to stay clear. */
+export const frameFor = (people: number): Frame => { const hoops = Math.max(2, Math.min(MOST_PEOPLE, people)); return { hoops, each: [320, 240, 180, 240, 200][hoops - 2]!, radius: 360, threadMm: .12, away: 2000 }; };
 /** Two people one step apart, about 90 cm on the floor. */
 export const stepFrame = (): Frame => ({ ...frameFor(2), spots: [0, 25 * DEG], turns: [-37.5 * DEG, 62.5 * DEG] }); // the hoops stand wide on both sides of the walk
 /** How many magic spots there are, and whether they are close enough for one face to turn into the next. */
-export const spotsOf = (f: Frame) => f.spots?.length ?? f.hoops, aligned = (f: Frame) => !!f.spots;
+export const spotsOf = (f: Frame) => f.spots?.length ?? f.hoops, aligned = (f: Frame) => !!f.spots || !!f.eyes;
 /** Which way each magic spot lies from the ball, in radians. Spots are halfway between hoops, so no hoop is ever in front of a face. */
 export const spotTurn = (f: Frame, i: number) => f.spots?.[i] ?? i * Math.PI / f.hoops;
 export const hoopTurn = (f: Frame, i: number) => f.turns?.[i] ?? (i + .5) * Math.PI / f.hoops;

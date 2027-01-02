@@ -2,14 +2,16 @@
 import { MOST_NAILS, MOST_VIEWS, pairs } from "./lines.ts";
 const P = 65536;
 export const MOST_LINES = 24000;
-export const SHAPES = {
+/** The tables, for so many nails and eyes. The pictures always have room for every eye; the big tables only take what is needed. */
+export const shapes = (nails: number, views: number) => ({
   /** What one more thread would gain at each pixel, for each eye: by columns, then by rows. */ gain: [Int16Array, MOST_VIEWS * 2 * P],
   target: [Uint8Array, MOST_VIEWS * P], care: [Uint8Array, MOST_VIEWS * P], /** Thread so far, 1024 to a whole pixel. */ dark: [Uint16Array, MOST_VIEWS * P],
-  look: [Int32Array, 8192], lines: [Int32Array, pairs(MOST_NAILS) * MOST_VIEWS * 3],
-  /** 1 while the line between two nails may still be used. */ free: [Uint8Array, MOST_NAILS ** 2], /** What it was worth when last looked at. */ worth: [Int32Array, MOST_NAILS ** 2],
+  look: [Int32Array, 8192], lines: [Int32Array, pairs(nails) * views * 3],
+  /** 1 while the line between two nails may still be used. */ free: [Uint8Array, nails ** 2], /** What it was worth when last looked at. */ worth: [Int32Array, nails ** 2],
   /** Nails in winding order. */ path: [Int32Array, MOST_LINES + 1],
-} as const;
-export type Tables = { -readonly [K in keyof typeof SHAPES]: InstanceType<(typeof SHAPES)[K][0]> };
+} as const);
+type Shapes = ReturnType<typeof shapes>;
+export type Tables = { -readonly [K in keyof Shapes]: InstanceType<Shapes[K][0]> };
 export type Kernel = {
   tables: Tables;
   /** Works out every gain, then what every free line is worth. */ look(nails: number, views: number, cover: number): void;
@@ -17,8 +19,8 @@ export type Kernel = {
   /** Takes each turn from `from` up to `to` off its nail and puts it where its two lines do most good. Returns how many moved. */ polish(nails: number, views: number, cover: number, from: number, to: number): number;
 };
 const clip = (v: number) => v > 32767 ? 32767 : v < -32767 ? -32767 : v;
-export function typescriptKernel(): Kernel {
-  const t = Object.fromEntries(Object.entries(SHAPES).map(([k, [Kind, n]]) => [k, new Kind(n)])) as unknown as Tables, { gain: g, target, care, dark, look, lines, free, worth, path } = t;
+export function typescriptKernel(nails = MOST_NAILS, views = MOST_VIEWS): Kernel {
+  const t = Object.fromEntries(Object.entries(shapes(nails, views)).map(([k, [Kind, n]]) => [k, new Kind(n)])) as unknown as Tables, { gain: g, target, care, dark, look, lines, free, worth, path } = t;
   function gain(p: number, a: number) {
     let d = dark[p]!, q = d + a; if (q > 8191) q = 8191; if (d > 8191) d = 8191;
     const v = target[p]! << 4, x = look[d]! - v, y = look[q]! - v;
@@ -82,9 +84,9 @@ export function typescriptKernel(): Kernel {
   };
 }
 /** The same kernel from WebAssembly. All memory is taken here, once: memory that grows later would cut off every table made before. */
-export function wasmKernel(bytes: BufferSource): Kernel {
+export function wasmKernel(bytes: BufferSource, nails = MOST_NAILS, views = MOST_VIEWS): Kernel {
   const x = new WebAssembly.Instance(new WebAssembly.Module(bytes), {}).exports as Record<string, (...n: number[]) => number> & { memory: WebAssembly.Memory }; x.__wasm_call_ctors?.();
-  const spots = Object.entries(SHAPES).map(([k, [Kind, n]]) => { const at = x.blood_alloc!(n * Kind.BYTES_PER_ELEMENT, 16) >>> 0; if (!at) throw new Error("no memory for the solver"); return [k, Kind, n, at] as const; });
+  const spots = Object.entries(shapes(nails, views)).map(([k, [Kind, n]]) => { const at = x.blood_alloc!(n * Kind.BYTES_PER_ELEMENT, 16) >>> 0; if (!at) throw new Error("no memory for the solver"); return [k, Kind, n, at] as const; });
   const t = Object.fromEntries(spots.map(([k, Kind, n, at]) => [k, new Kind(x.memory.buffer, at, n)])) as unknown as Tables, s = (a: { byteOffset: number; length: number }) => [a.byteOffset, a.length];
   const all = [...s(t.gain), ...s(t.target), ...s(t.care), ...s(t.dark), ...s(t.look), ...s(t.lines), ...s(t.free), ...s(t.worth)], path = s(t.path);
   return {

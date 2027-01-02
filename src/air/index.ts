@@ -1,9 +1,11 @@
-// The sculpture solver's front door. Only the newest wish is answered.
-import type { Plan, Wish } from "./plan.ts";
+// The sculpture solver's front door. Only the newest wish is answered, and the worker with its big tables is let go as soon as the thread is done.
+import type { Plan, Stage, Wish } from "./plan.ts";
 import type { Answer, Ask } from "./worker.ts";
-let worker: Worker | null = null, count = 0, now: { id: number; tell: (p: Plan, done: boolean) => void; fail: (e: Error) => void } | null = null;
-/** `tell` is called with the whole thread as soon as there is one, and again each time it gets better. */
-export function wind(wish: Wish, tell: (p: Plan, done: boolean) => void, fail: (e: Error) => void, only?: Plan["engine"]) {
-  if (!worker) { worker = new Worker(new URL("air/worker.js", document.baseURI), { type: "module" }); worker.onmessage = ({ data: a }: MessageEvent<Answer>) => { if (a.id !== now?.id) return; a.plan ? now.tell(a.plan, !!a.done) : now.fail(new Error(a.why)); }; worker.onerror = e => { worker?.terminate(); worker = null; now?.fail(new Error(e.message || "The solver did not start")); }; }
-  now = { id: ++count, tell, fail }; worker.postMessage({ id: count, wish, only } satisfies Ask);
+let worker: Worker | null = null;
+/** Stops winding and frees the memory. */
+export function stop() { worker?.terminate(); worker = null; }
+/** `tell` is called with the thread while it is being wound, when all of it is on, and again each time it gets better. */
+export function wind(wish: Wish, tell: (p: Plan, stage: Stage) => void, fail: (e: Error) => void, only?: Plan["engine"]) {
+  stop(); const w = worker = new Worker(new URL("air/worker.js", document.baseURI), { type: "module" }), end = (e: Error) => { if (worker === w) { stop(); fail(e); } };
+  w.onmessage = ({ data: a }: MessageEvent<Answer>) => { if (worker !== w) return; if (!a.plan) return end(new Error(a.why)); if (a.stage === "done") stop(); tell(a.plan, a.stage!); }; w.onerror = e => end(new Error(e.message || "The solver did not start")); w.postMessage({ id: 1, wish, only } satisfies Ask);
 }

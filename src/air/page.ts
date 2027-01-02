@@ -2,23 +2,24 @@
 import { warm } from "../photo/index.ts";
 import { Drawing, type Pose } from "./draw.ts";
 import { around, frameFor, MOST_PEOPLE, spotsOf, spotTurn, stepFrame, type Frame, type V3 } from "./frame.ts";
-import { wind } from "./index.ts";
+import { stop as unwind, wind } from "./index.ts";
+import { unwrap, wrap as packed } from "./link.ts";
 import { RoomMap } from "./map.ts";
 import { find, type Found } from "./people.ts";
+import { canFilm, film, picture, type Stand } from "./share.ts";
+import { canSend, named, save, send } from "../give.ts";
 import first from "./first.json";
 import pair from "./step.json";
 const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T, root = document.documentElement, room = $("#room"), canvas = $<HTMLCanvasElement>("canvas"), words = $("#words"), hint = $("#hint"), ways = $("#ways"), file = $<HTMLInputElement>("#file");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches, clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10), mix = (a: number, b: number, k: number) => a + (b - a) * k, DEG = Math.PI / 180;
 const NEAR = 1150, FAR = 3050, TURN = 2 * Math.PI, TORCH_ASIDE = 33 * DEG, NUMBER = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
-/** Where you stand: the way round, the distance and how far above or below the right height. `torch` is the way round of the torch. */
-type Stand = { turn: number; away: number; high: number; night: number; torch: number; wound: number };
-/** What hangs in the room. `mine` is who you chose, in order; without it, it is the sample. */
-type Hung = { frame: Frame; people: number; path: number[]; mine: Found[] | null };
-const SAMPLE: Hung = { frame: frameFor(first.people), people: first.people, path: first.path, mine: null }, CHANGE: Hung = { frame: stepFrame(), people: 2, path: pair.path, mine: null };
-let hung = SAMPLE, at: Stand = { turn: -41 * DEG, away: 2950, high: 60, night: 0, torch: 0, wound: 1 }, goal: Stand = { ...at }, seen = new Set<number>(), W = innerWidth, H = innerHeight, quality = 1, queued = 0, last = 0, held = false, busy = false, note = "";
+/** What hangs in the room. `mine` is who you chose, in order. `grown`: one person, young to old. `note` is the words that go with it. */
+type Hung = { frame: Frame; people: number; path: number[]; mine?: Found[]; gift?: boolean; grown?: boolean; note: string };
+const SAMPLE: Hung = { frame: frameFor(first.people), people: first.people, path: first.path, note: "" }, CHANGE: Hung = { frame: stepFrame(), people: 2, path: pair.path, note: "" }, GIFT = unwrap(location.hash);
+let hung: Hung = GIFT ? { ...GIFT, gift: true } : SAMPLE, at: Stand = { turn: -41 * DEG, away: 2950, high: 60, night: 0, torch: 0, wound: 1 }, goal: Stand = { ...at }, seen = new Set<number>(), W = innerWidth, H = innerHeight, quality = 1, queued = 0, last = 0, held = false, busy = false, note = "";
 /** A walk that is under way. Any touch of the room ends it. */
 let walk: { t0: number; ms: number; from: Stand; step: (k: number, a: Stand) => Stand; done?: () => void } | null = null;
-let drawing: Drawing;
+let drawing: Drawing, filming = false;
 
 // ---- words on the wall ----
 let saying = 0; function say(t: string, ms = 0) { clearTimeout(saying); words.classList.remove("on"); saying = window.setTimeout(() => { words.textContent = t; words.classList.toggle("on", !!t); if (ms) saying = window.setTimeout(() => words.classList.remove("on"), ms); }, words.textContent && !still ? 350 : 0); }
@@ -27,10 +28,10 @@ type Way = [label: string, go: () => void, main?: "main"];
 let pressed = 0;
 /** What can be done here, as words under the headline. At most one is the main one. */
 function offer(list: (Way | Node | null)[]) { ways.replaceChildren(...list.filter(w => w !== null).map(w => { if (w instanceof Node) return w; const b = document.createElement("button"); b.type = "button"; b.textContent = w[0]; if (w[2]) b.className = w[2]; b.onclick = e => { if (e.detail && performance.now() - pressed < 350) return; pressed = performance.now(); w[1](); }; return b; })); }
-/** The usual choices, for where you are now. */
+/** The usual choices, for where you are now. Each keeps its place, so the next press is never a surprise. */
 function usual() {
-  if (busy) return offer([]); const dark = goal.night > .5, all = seen.size >= spotsOf(hung.frame);
-  offer([[dark ? "Move the lamp" : "Walk me to the next face", next, all && !hung.mine ? undefined : "main"], [dark ? "Turn on the lights" : "Turn off the lights", () => lights(!dark)], hung.people < 2 ? null : hung.frame.spots ? ["Spread them round the ball", () => rewind(false)] : ["Turn one into another", () => rewind(true)], [hung.mine ? "Use other photos" : "Use my photos", choose, all && !hung.mine ? "main" : undefined]]);
+  menu = false; if (busy) return offer([]); const dark = goal.night > .5;
+  offer([[dark ? "Move the lamp" : "Walk me to the next face", next, "main"], [dark ? "Turn on the lights" : "Turn off the lights", () => lights(!dark)], hung.people < 2 || hung.gift || hung.grown ? null : hung.frame.spots ? ["Spread them round the ball", () => rewind(false)] : ["Turn one into another", () => rewind(true)], [hung.mine ? "Use other photos" : "Use my photos", choose], ["Share it", share]]);
 }
 
 // ---- where things are ----
@@ -39,16 +40,16 @@ const spots = () => Array.from({ length: spotsOf(hung.frame) }, (_, i) => spotTu
 const nearest = (turn: number) => spots().map((s, i) => ({ i, off: wrap(turn - s) })).sort((a, b) => Math.abs(a.off) - Math.abs(b.off))[0]!;
 /** The spot after this one on the way round, or this one if you are not standing on it yet. */
 const after = (turn: number) => { const n = nearest(turn); return Math.abs(n.off) < 2 * DEG ? (n.i + 1) % spotsOf(hung.frame) : n.i; };
-function pose(s: Stand): Pose {
+function pose(s: Stand, tall = H / W): Pose {
   // at night the torch stands where you stood, and you step back and to the side to see the wall behind the ball
   const n = ease(clamp(s.night, 0, 1)), turn = mix(s.turn, s.torch + TORCH_ASIDE, n), away = mix(s.away, 2560, n), eye = around(turn, away, mix(s.high, 170, n)), far = clamp((s.away - hung.frame.away) / 950, 0, 1), behind = around(s.torch + Math.PI, 1150, 0), to = [behind[0] * n, mix(-250 * far, -60, n), behind[2] * n] as V3;
-  const wide = mix(mix(.285, .47, far), .385, n), lens = Math.max(wide, (.235 + .2 * far + .2 * n) * H / W * 1.02);
+  const wide = mix(mix(.285, .47, far), .385, n), lens = Math.max(wide, (.235 + .2 * far + .2 * n) * tall * 1.02);
   return { eye, to, lens, lamp: around(s.torch, hung.frame.away, 0), night: n, wound: s.wound, pupil: 1.3, drop: -.035 * (1 - far) * (1 - n), here: -1 };
 }
 
 // ---- drawing, only while something moves ----
 const slow: number[] = [], fit = (q: number) => drawing.size(W, H, Math.min(devicePixelRatio || 1, 2, Math.sqrt(4.6e6 / (W * H))) * q), map = new RoomMap($("#map"), i => visit(i), (turn, done) => carry(turn, done));
-function wake() { if (!queued) { last = 0; queued = requestAnimationFrame(step); } }
+function wake() { if (!queued && !filming) { last = 0; queued = requestAnimationFrame(step); } }
 function step(now: number) {
   queued = 0; const dt = last ? Math.min(60, now - last) : 16; let moving = false; const f = hung.frame;
   if (walk) { const w = walk; w.t0 ||= now; const k = still ? 1 : clamp((now - w.t0) / w.ms, 0, 1); at = w.step(k, w.from); goal = { ...at }; moving = true; if (k === 1) { walk = null; root.classList.remove("walking"); w.done?.(); } }
@@ -72,20 +73,23 @@ function arrive() {
   const dark = goal.night > .5; if (dark !== at.night > .5) return; const f = hung.frame, n = nearest(dark ? at.torch : at.turn), on = Math.abs(n.off) < .35 * DEG && (dark ? at.night > .9 : at.night < .1 && Math.abs(at.away - f.away) < 30 && Math.abs(at.high) < 25) && at.wound === 1 && !busy ? n.i : -1; if (on === here) return; const was = here; here = on;
   if (on < 0) { if (was >= 0) say(""); return; }
   const fresh = !seen.has(on); seen.add(on); if (fresh && on < hung.people) map.found(on, hung.path, f); const all = seen.size >= spotsOf(f), heart = on >= hung.people, left = hung.people - [...seen].filter(i => i < hung.people).length;
-  if (dark) say(heart ? "Its shadow\nis a heart." : f.spots ? on ? "And now\nsomeone else." : "The same thread,\ndrawn by light." : left ? "The same thread,\ndrawn by light." : "One lamp.\nEveryone you love.");
+  if (menu) return; const lastOne = on === hung.people - 1, count = `One thread.\n${capital(NUMBER[hung.people]!)} people.`;
+  if (dark) say(heart ? "Its shadow\nis a heart." : hung.grown ? "The same thread,\ndrawn by light." : f.spots ? on ? "And now\nsomeone else." : "The same thread,\ndrawn by light." : left || hung.people < 2 ? "The same thread,\ndrawn by light." : "One lamp.\nEveryone you love.");
+  else if (hung.grown) { say(on === 0 ? "This is\nthe beginning." : lastOne ? "A whole life\nin one thread." : "The same eyes.\nLater."); tip(all ? "" : f.spots ? "Take one slow step to the side." : "Walk on. The years go by as you walk."); }
   else if (f.spots) { say(on === 0 ? "Now take one\nslow step." : "And they turn into\nsomeone else."); tip("Drag slowly. One face turns into the other."); }
-  else { say(heart ? "And from the side,\na heart." : seen.size === 1 ? "Until you stand\nright here." : left ? "Someone else.\nIn the same thread." : hung.people > 1 ? `One thread.\n${NUMBER[hung.people]!.replace(/^./, c => c.toUpperCase())} people.` : "There you are."); tip(all ? "" : seen.size > 1 ? `Keep walking. There ${left === 1 ? "is one more" : `are ${NUMBER[left]} more`}.` : hung.people > 1 ? "Drag to walk round it. Someone else is in there." : "Drag to walk round it. Something else is in there."); }
+  else { say(heart ? "And from the side,\na heart." : hung.gift && hung.note && seen.size === 1 ? hung.note : seen.size === 1 ? "Until you stand\nright here." : left ? "Someone else.\nIn the same thread." : hung.people > 1 ? count : "There you are."); tip(all ? "" : seen.size > 1 ? `Keep walking. There ${left === 1 ? "is one more" : `are ${NUMBER[left]} more`}.` : hung.people > 1 ? "Drag to walk round it. Someone else is in there." : "Drag to walk round it. Something else is in there."); }
   if (note) { tip(note); note = ""; } if (!menu) usual();
 }
-/** A smaller set of choices is open, so arriving somewhere does not replace it. */
+const capital = (t: string) => t.replace(/^./, c => c.toUpperCase());
+/** Another set of choices is open, so arriving somewhere does not replace it. */
 let menu = false;
 
 // ---- walking ----
 /** Walks to a spot: back from the ball, round it, and up to the footprints. The last stretch is slow, because that is where it happens. */
-function walkTo(turn: number, ms: number, done?: () => void) {
-  const from = at, d = turn - from.turn, f = hung.frame; if (f.spots && Math.abs(d) < .6) return start(5200, (k, a) => ({ ...a, turn: mix(a.turn, turn, ease(k)), away: mix(a.away, f.away, ease(Math.min(1, k * 2))), high: mix(a.high, 0, ease(Math.min(1, k * 2))) }), done); // one slow step to the side, no nearer and no further
+function walkTo(turn: number, ms: number, done?: () => void, wound = (_: number) => 1) {
+  const from = at, d = turn - from.turn, f = hung.frame; if (f.spots && Math.abs(d) < .6) return start(5200, (k, a) => ({ ...a, wound: 1, turn: mix(a.turn, turn, ease(k)), away: mix(a.away, f.away, ease(Math.min(1, k * 2))), high: mix(a.high, 0, ease(Math.min(1, k * 2))) }), done); // one slow step to the side, no nearer and no further
   const out = Math.max(from.away, Math.min(2850, 2000 + 900 * Math.min(1, Math.abs(d))));
-  start(ms, (k, a) => { const r = k < .3 ? mix(a.away, out, ease(k / .3)) : mix(out, f.away, ease(clamp((k - .3) / .4, 0, 1))); return { ...a, turn: a.turn + d * ease(k ** .9), away: r, high: mix(a.high, 0, ease(k)) }; }, done);
+  start(ms, (k, a) => { const r = k < .3 ? mix(a.away, out, ease(k / .3)) : mix(out, f.away, ease(clamp((k - .3) / .4, 0, 1))); return { ...a, wound: wound(k), turn: a.turn + d * ease(k ** .9), away: r, high: mix(a.high, 0, ease(k)) }; }, done);
 }
 /** Walks to a spot, or takes the lamp there when it is dark. */
 function visit(i: number) {
@@ -122,34 +126,69 @@ addEventListener("dragover", e => e.preventDefault()); addEventListener("drop", 
 file.onchange = () => { if (file.files?.length) void use([...file.files]); };
 
 // ---- hanging another one ----
-/** Nothing can be pressed while thread is being planned. */
+/** Nothing else can be pressed while faces are looked for or thread is wound. */
 function hold(on: boolean) { busy = on; map.busy = on; root.classList.toggle("busy", on); usual(); }
 function hang(h: Hung) { hung = h; drawing.hang(h.path, h.frame); }
-/** Winds it up in front of you, then walks you to the first face. */
+/** Another sculpture in the same place: nobody is found yet, and you walk to the first face while it is wound. */
 function unveil() {
-  seen = new Set(); here = -1; menu = false; map.hang(hung.frame); at = { ...at, wound: 0, turn: (hung.frame.spots ? -60 : -90 / hung.frame.hoops - 22) * DEG, away: 2700, high: 40, night: 0 }; goal = { ...at };
-  start(5200, (k, s) => ({ ...s, turn: s.turn + 24 * DEG * ease(k), wound: k * k * (3 - 2 * k) }), () => { hold(false); tip(note); say("A new tangle.", 2200); walkTo(0, 6400); });
+  seen = new Set(); here = -1; map.hang(hung.frame); goal = { ...at }; hold(false); tip(note); const from = at.turn - TURN * Math.round(at.turn / TURN), far = Math.abs(from) < .5 ? .9 * (from < 0 ? -1 : 1) : from; at = { ...at, turn: far, wound: still ? 1 : .04 };
+  walkTo(0, 6400, () => { at.wound = 1; }, k => .04 + .96 * ease(Math.min(1, k / .55)));
 }
-/** Plans one thread for these people, and hangs it as soon as there is a whole one. It gets better while you watch. */
-function plan(who: Found[], change: boolean) {
-  hold(true); menu = false; say(""); tip([note, who.length > 1 ? `Winding ${NUMBER[who.length]} people into one thread.` : "Winding them into one thread."].filter(Boolean).join(" ")); let up = false;
-  wind({ people: who.map(f => f.person), ...(change ? { frame: stepFrame() } : {}) }, (p, done) => {
-    hang({ frame: p.frame, people: who.length, path: p.path, mine: who }); (window as any).plan = p; if (!up) { up = true; unveil(); } wake();
-    if (done) console.info(`${p.engine}: ${p.path.length - 1} lines, first after ${Math.round(p.firstMs)} ms, best after ${Math.round(p.ms)} ms`);
-  }, e => { hold(false); tip(e.message); });
+/** Winds one thread for these people. You see it go on from the first turn, and it gets finer after it is whole. */
+function plan(who: Found[], frame: Frame | undefined, grown = false) {
+  const before = hung, whole = { people: who.length, mine: who, note: "", grown }; let on = false; hold(true); menu = true; say("Winding them\ninto one thread."); here = -1; if (who.length > 4) note = [note, `${capital(NUMBER[who.length]!)} people is a lot to ask of one thread, so each is a little fainter.`].filter(Boolean).join(" ");
+  offer([["Stop", () => { unwind(); note = ""; hang(before); map.hang(before.frame); at.wound = 1; seen = new Set(); hold(false); say(""); tip(""); }]]);
+  at = { ...at, wound: 1, high: 60, night: 0 }; goal = { ...at }; tip("Getting the nails ready.");
+  wind({ people: who.map(f => f.person), ...(frame ? { frame } : {}) }, (p, stage) => {
+    hang({ ...whole, frame: p.frame, path: p.path }); (window as any).plan = { ...p, stage };
+    if (!on) { on = true; map.hang(p.frame); if (!still) { walk = { t0: 0, ms: 9e4, from: { ...at }, step: (k, a) => ({ ...a, turn: a.turn + 9 * k, away: mix(a.away, 2650, ease(Math.min(1, k * 40))) }) }; } }
+    if (stage === "winding") tip(`${(p.path.length - 1).toLocaleString("en-IN")} lines so far, all one thread.`);
+    if (stage === "whole") { seen = new Set(); here = -1; stop(); hold(false); say(""); tip(note); walkTo(at.turn - wrap(at.turn), 5200); }
+    if (stage === "done") console.info(`${p.engine}: ${p.path.length - 1} lines, first after ${Math.round(p.firstMs)} ms, best after ${Math.round(p.ms)} ms`); wake();
+  }, e => { hang(before); map.hang(before.frame); hold(false); say(""); tip(e.message); }); wake();
 }
+const growing = (n: number): Frame => n === 2 ? stepFrame() : { ...frameFor(n), eyes: true };
 /** One step apart, so that one turns into the other, or spread round the ball again. */
-function rewind(change: boolean) { day(); say(""); if (hung.mine) return plan(change ? hung.mine.slice(0, 2) : hung.mine, change); hold(true); tip(""); hang(change ? CHANGE : SAMPLE); unveil(); }
+function rewind(change: boolean) { day(); say(""); if (hung.mine) return plan(change ? hung.mine.slice(0, 2) : hung.mine, change ? stepFrame() : undefined); tip(""); hang(change ? CHANGE : SAMPLE); unveil(); }
 
 // ---- your own people ----
-function choose() { void warm().catch(() => {}); file.value = ""; file.click(); }
+function choose() { file.value = ""; file.click(); }
+/** Faces in a row. Those who go in carry their number; tap one to leave it out, tap again to put it last. */
+function faces(all: Found[], who: Found[], change?: (who: Found[]) => void) {
+  const row = document.createElement("div"); row.className = "faces"; all.forEach((f, i) => { const b = document.createElement("button"), n = who.indexOf(f) + 1, tag = document.createElement("b"); b.type = "button"; b.className = n ? "in" : ""; b.disabled = !change; b.setAttribute("aria-label", `Face ${i + 1}, ${n ? `goes in as number ${n}` : "left out"}`); tag.textContent = n ? String(n) : ""; b.append(f.face, tag); b.onclick = () => change?.(n ? who.filter(q => q !== f) : who.length < MOST_PEOPLE ? [...who, f] : who); row.append(b); }); return row;
+}
+function pick(all: Found[], who: Found[]) {
+  const n = who.length; menu = true; say("Who goes in?"); tip(n ? [note, "Tap a face to leave it out. Tap it again to put it last."].filter(Boolean).join(" ") : "Tap at least one face.");
+  offer([faces(all, who, w => pick(all, w)), n ? [n > 1 ? `Wind these ${NUMBER[n]} together` : "Wind this one", () => { note = ""; plan(who, undefined); }, "main"] : null, n > 1 ? ["It is one person, youngest first", () => { note = ""; plan(who, growing(n), true); }] : null, ["Never mind", () => { note = ""; say(""); tip(""); here = -1; usual(); wake(); }]]);
+}
 async function use(files: File[]) {
-  day(); hold(true); note = ""; tip("Looking for faces. Your photos stay on this device."); say("");
+  day(); hold(true); note = ""; menu = true; say("Looking\nfor faces."); tip("Your photos stay on this device.");
   try {
-    const { found, missed, more } = await find(files), who = found.slice(0, MOST_PEOPLE); hold(false);
-    note = [missed ? `No face found in ${missed === 1 ? "one photo" : `${NUMBER[missed] ?? missed} photos`}, so ${missed === 1 ? "it was" : "they were"} left out.` : "", more || found.length > who.length ? `This ball holds ${NUMBER[MOST_PEOPLE]} people, so I used the ${files.length > 1 ? "first" : "biggest"} ${NUMBER[MOST_PEOPLE]}.` : ""].filter(Boolean).join(" ");
-    plan(who, false);
-  } catch (e) { hold(false); tip(e instanceof Error ? e.message : String(e)); }
+    const { found, missed, more } = await find(files, all => offer([faces(all, [])])), who = found.slice(0, MOST_PEOPLE); hold(false);
+    note = [missed ? `No face found in ${missed === 1 ? "one photo" : `${NUMBER[missed] ?? missed} photos`}, so ${missed === 1 ? "it was" : "they were"} left out.` : "", more || found.length > who.length ? `One ball holds ${NUMBER[MOST_PEOPLE]} people at most.` : ""].filter(Boolean).join(" ");
+    if (found.length === 1) plan(who, undefined); else pick(found, who);
+  } catch (e) { hold(false); say(""); tip(e instanceof Error ? e.message : String(e)); }
+}
+
+// ---- share ----
+const line = document.createElement("input"); line.type = "text"; line.maxLength = 60; line.placeholder = "For Amma"; line.setAttribute("aria-label", "A few words to go with it"); line.oninput = () => { hung.note = line.value.trim(); };
+const spoken = () => hung.note || (hung.grown ? "A whole life\nin one thread." : hung.people > 1 ? `One thread.\n${capital(NUMBER[hung.people]!)} people.` : "One thread.\nOne face.");
+function share() {
+  day(); menu = true; say("Who would love\nto see this?"); tip("Write a few words to go with it, if you like."); line.value = hung.note;
+  offer([line, canFilm() ? ["Film the walk", () => void shoot(), "main"] : null, ["Save a picture", () => void still_()], ["Copy a link", () => void copy()], ["Back", () => { say(""); tip(""); here = -1; usual(); wake(); }]]); wake();
+}
+const scene = () => ({ drawing, frame: hung.frame, people: hung.people, words: spoken(), view: pose }), title = () => (hung.note || "one-thread").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "one-thread";
+/** The room stands still while a picture or film is made with its canvas. */
+async function borrow<T>(job: () => Promise<T>) { stop(); filming = true; cancelAnimationFrame(queued); queued = 0; map.busy = true; root.classList.add("filming"); try { return await job(); } finally { filming = false; map.busy = false; root.classList.remove("filming"); last = 0; fit(1); wake(); } }
+async function still_() { tip("One moment."); try { const f = named(await borrow(() => picture(scene())), title()); if (canSend(f)) ready(f, "Your picture\nis ready."); else { save(f); tip("The picture is in your downloads."); } } catch (e) { tip(e instanceof Error ? e.message : String(e)); } }
+async function shoot() {
+  const off = new AbortController(); say("Filming\nthe walk."); offer([["Stop", () => off.abort()]]);
+  try { ready(named(await borrow(() => film(scene(), quality < .8 ? .6 : 1, left => tip(`${left} seconds left. Keep this page open.`), off.signal)), title()), "Your film\nis ready."); } catch (e) { share(); if ((e as Error).name !== "AbortError") tip(e instanceof Error ? e.message : String(e)); }
+}
+function ready(f: File, words: string) { menu = true; say(words); tip(`${(f.size / 1e6).toFixed(1)} MB. It was made on this device.`); offer([canSend(f) ? ["Send it", () => void send(f).catch(e => tip(e.message)), "main"] : null, ["Save it", () => { save(f); tip("It is in your downloads."); }, canSend(f) ? undefined : "main"], ["Back", share]]); }
+async function copy() {
+  const url = location.origin + location.pathname + packed({ frame: hung.frame, people: hung.people, path: hung.path, note: hung.note });
+  try { await navigator.clipboard.writeText(url); tip("Link copied. It is long, because the whole thread is inside it. Anyone who has it can walk round these faces. Your photos are not in it."); } catch { tip("This browser would not copy the link."); }
 }
 
 // ---- begin ----
@@ -157,7 +196,9 @@ try {
   drawing = new Drawing(canvas); hang(hung); map.hang(hung.frame); canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); tip("The graphics chip stopped. Load the page again."); });
   if (still) { at = { ...at, turn: 0, away: hung.frame.away, high: 0 }; goal = { ...at }; }
   fit(1); drawing.draw(pose(at)); root.classList.add("ready"); usual();
-  if (!still) { say("Just a tangle\nof thread."); start(4200, (k, a) => ({ ...a, turn: a.turn + 13 * DEG * k * k * (2 - k), away: a.away - 120 * k * k }), () => { setTimeout(() => say(""), 900); walkTo(0, 8200); }); }
+  if (!still) { say(GIFT ? "Someone wound this\nfor you." : "Just a tangle\nof thread."); start(4200, (k, a) => ({ ...a, turn: a.turn + 13 * DEG * k * k * (2 - k), away: a.away - 120 * k * k }), () => { setTimeout(() => say(""), 900); walkTo(0, 8200); }); }
   wake();
 } catch { root.classList.add("ready"); offer([]); $("#map").hidden = true; tip("This browser can't draw the room. Try Chrome, Edge or Firefox on a laptop."); }
 (window as any).air = { get at() { return at; }, go: (s: Partial<Stand>) => { stop(); at = { ...at, ...s }; goal = { ...at }; held = true; wake(); }, draw: () => drawing.draw(pose(at)), drawing: () => drawing, size: fit, find };
+// Leaving gives the memory back at once: a phone with several of these open can run out.
+addEventListener("pagehide", () => { unwind(); cancelAnimationFrame(queued); drawing?.close(); }); addEventListener("pageshow", e => { if (e.persisted) location.reload(); }); addEventListener("hashchange", () => location.reload());

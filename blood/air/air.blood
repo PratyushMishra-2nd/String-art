@@ -1,4 +1,4 @@
-/// The sculpture solver: one thread between nails in space, planned for up to four eyes at once.
+/// The sculpture solver: one thread between nails in space, planned for up to eight eyes at once.
 /// Integers only, so its twin in src/air/kernel.ts gives exactly the same thread.
 /// Every eye has its own 256 by 256 picture. Table positions are masked or checked once at the door. Scores read the gain
 /// pictures through a raw pointer, which is only safe because src/air/lines.ts keeps every line inside its picture.
@@ -6,14 +6,14 @@ namespace air
 
 /// Error change at one pixel if one more thread of darkness `a` crossed it. Positive is better.
 @inline(always) fn gain(target: [u8], care: [u8], dark: [u16], lut: [i32], p: u64, a: i32) -> i16 {
-    let d: i32 = dark[p & 262143].to_i32()
+    let d: i32 = dark[p & 524287].to_i32()
     let q = d + a
     if q > 8191 { q = 8191 }
     if d > 8191 { d = 8191 }
-    let t: i32 = target[p & 262143].to_i32() * 16
+    let t: i32 = target[p & 524287].to_i32() * 16
     let x = lut[d.to_u64() & 8191] - t
     let y = lut[q.to_u64() & 8191] - t
-    let v = (((x * x - y * y) >> 6) * care[p & 262143].to_i32()) >> 4
+    let v = (((x * x - y * y) >> 6) * care[p & 524287].to_i32()) >> 4
     if v > 32767 { v = 32767 }
     if v < -32767 { v = -32767 }
     v.to_i16()
@@ -83,11 +83,11 @@ namespace air
                 let y = if col { k + j } else { x0 }
                 let p = v * 65536 + y * 256 + x
                 let part: i32 = if j == 1 { u } else { all - u }
-                let d: i32 = dark[p & 262143].to_i32()
-                dark[p & 262143] = (if off { d - part } else { d + part }).to_u16()
+                let d: i32 = dark[p & 524287].to_i32()
+                dark[p & 524287] = (if off { d - part } else { d + part }).to_u16()
                 let e = gain(target, care, dark, lut, p, cover)
-                g.write_at((v * 131072 + x * 256 + y) & 524287, e)
-                g.write_at((v * 131072 + 65536 + y * 256 + x) & 524287, e)
+                g.write_at((v * 131072 + x * 256 + y) & 1048575, e)
+                g.write_at((v * 131072 + 65536 + y * 256 + x) & 1048575, e)
             }
             x0 += 1
             pos = pos + step
@@ -101,7 +101,7 @@ namespace air
 /// The tables must be their full size, and the nails and eyes few enough to fit them.
 @inline(always) fn fits(glen: u32, target: [u8], care: [u8], dark: [u16], lut: [i32], geom: [i32], free: [u8], worth: [i32], nails: u32, views: u32) -> bool {
     let n: u64 = nails.to_u64()
-    glen == 524288 && target.len() == 262144 && care.len() == 262144 && dark.len() == 262144 && lut.len() == 8192 && views >= 1 && views <= 4 && n >= 2 && n <= 720 && free.len() >= n * n && worth.len() >= n * n && geom.len() >= n * (n - 1) / 2 * views.to_u64() * 3
+    glen == 1048576 && target.len() == 524288 && care.len() == 524288 && dark.len() == 524288 && lut.len() == 8192 && views >= 1 && views <= 8 && n >= 2 && n <= 1440 && free.len() >= n * n && worth.len() >= n * n && geom.len() >= n * (n - 1) / 2 * views.to_u64() * 3
 }
 
 /// Works out every gain, then what every line is worth.
@@ -115,8 +115,8 @@ namespace air
                 let p: u64 = v * 65536 + y * 256 + x
                 let e = gain(target, care, dark, lut, p, a)
                 provide { std.Unsafe } {
-                    g.write_at((v * 131072 + x * 256 + y) & 524287, e)
-                    g.write_at((v * 131072 + 65536 + y * 256 + x) & 524287, e)
+                    g.write_at((v * 131072 + x * 256 + y) & 1048575, e)
+                    g.write_at((v * 131072 + 65536 + y * 256 + x) & 1048575, e)
                 }
             }
         }

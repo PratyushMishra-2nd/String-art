@@ -6,13 +6,15 @@ import { daylight, ROOM, ROW, torchlight, type RGB } from "./light.ts";
 import { ROOM_F, SHADOW_F, SHOW_F, STRAND_F, STRAND_V, THIN_F } from "./shaders.ts";
 /** Everything that decides one picture. `lens` is half the height of the view at a distance of 1. */
 export type Pose = { eye: V3; to: V3; lens: number; lamp: V3; /** 0 is day, 1 is only the lamp. */ night: number; /** How many lines are on, 0 to 1. */ wound: number; /** How wide the eye's pupil is, in millimetres. */ pupil: number; /** How far below the middle of the view the ball sits, as a share of the height. */ drop: number; /** The spot to light up a little, or -1. */ here: number };
-const HOOP = { out: 15, r: 4.5 }, PIN = .7, SHADE = 2048, PLASTER = 1024, BULB = 1.6, SKY: RGB = [15.5, 16.2, 17.4], LAMP: RGB = [1, .8, .56], POWER = 2.5e7;
+const HOOP = { out: 15 }, PIN = .7, SHADE = 2048, PLASTER = 1024, BULB = 1.6, SKY: RGB = [15.5, 16.2, 17.4], LAMP: RGB = [1, .8, .56], POWER = 2.5e7;
 const len = (a: V3) => Math.hypot(...a), sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+/** Half the thickness of a hoop. Many hoops are made thinner, because some of them cross every face. */
+export const rod = (f: Frame) => f.hoops > 3 ? 3 : 4.5;
 /** The thread, as 8 numbers a line: both ends, half its thickness, and kind 0. */
 export function threads(path: number[], f: Frame) { const at = nails(f), o = new Float32Array((path.length - 1) * 8); for (let i = 1; i < path.length; i++) o.set([...at[path[i - 1]!]!, ...at[path[i]!]!, f.threadMm / 2, 0], i * 8 - 8); return o; }
 /** Hoops, pins, the cable it hangs from, and the weight that stops it turning. */
 export function metal(f: Frame) {
-  const o: number[] = [], R = f.radius + HOOP.out, N = 144; for (let h = 0; h < f.hoops; h++) { const t = hoopTurn(f, h), at = (i: number): V3 => { const a = 2 * Math.PI * i / N, r = R * Math.sin(a); return [r * Math.sin(t), R * Math.cos(a), r * Math.cos(t)]; }; for (let i = 0; i < N; i++) o.push(...at(i), ...at(i + 1), HOOP.r, 2); }
+  const o: number[] = [], R = f.radius + HOOP.out, N = 144; for (let h = 0; h < f.hoops; h++) { const t = hoopTurn(f, h), at = (i: number): V3 => { const a = 2 * Math.PI * i / N, r = R * Math.sin(a); return [r * Math.sin(t), R * Math.cos(a), r * Math.cos(t)]; }; for (let i = 0; i < N; i++) o.push(...at(i), ...at(i + 1), rod(f), 2); }
   for (const p of nails(f)) { const k = R / f.radius, j = (f.radius - 3) / f.radius; o.push(p[0] * k, p[1] * k, p[2] * k, p[0] * j, p[1] * j, p[2] * j, PIN, 3); }
   o.push(0, R + 22, 0, 0, ROOM.ceiling + 400, 0, .9, 4, 0, R - 6, 0, 0, R + 24, 0, 7, 2, 0, -R - 22, 0, 0, ROOM.floor + 62, 0, .6, 4, 0, -R + 6, 0, 0, -R - 24, 0, 7, 2, 0, ROOM.floor + 27, 0, 0, ROOM.floor + 29, 0, 27, 5); return new Float32Array(o);
 }
