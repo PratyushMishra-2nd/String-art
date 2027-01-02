@@ -17,7 +17,7 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches, clamp = (v
 const NEAR = 1150, FAR = 3050, TURN = 2 * Math.PI, TORCH_ASIDE = 33 * DEG, NUMBER = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
 /** What hangs in the room. `mine` is who you chose, in order. `grown`: one person, young to old. `note` is the words that go with it. */
 type Hung = { frame: Frame; people: number; path: number[]; mine?: Found[]; gift?: boolean; grown?: boolean; /** Who the sample people are. */ names?: string[]; note: string };
-const SAMPLE: Hung = { frame: frameFor(first.people), people: first.people, path: first.path, note: "", names: ["This is the Mona Lisa.", "This is Abraham Lincoln.", "This is Mae Jemison, an astronaut."] }, CHANGE: Hung = { frame: stepFrame(), people: 2, path: pair.path, note: "" }, LIFE: Hung = { frame: growFrame(3), people: 3, path: grow.path, note: "", grown: true, names: ["Marie Curie at 16.", "Marie Curie at about 33.", "Marie Curie at about 53."] }, GIFT = unwrap(location.hash);
+const SAMPLE: Hung = { frame: frameFor(first.people), people: first.people, path: first.path, note: "", names: ["This is the Mona Lisa.", "This is Abraham Lincoln.", "This is Mae Jemison, an astronaut."] }, CHANGE: Hung = { frame: stepFrame(), people: 2, path: pair.path, note: "" }, LIFE: Hung = { frame: growFrame(3), people: 3, path: grow.path, note: "", grown: true, names: ["Marie Curie at 16.", "Marie Curie at about 33.", "Marie Curie at about 53."] }, GIFT = unwrap(location.hash), BROKEN = !GIFT && location.hash.length > 1;
 let hung: Hung = GIFT ? { ...GIFT, gift: true } : SAMPLE, at: Stand = { turn: -41 * DEG, away: 2950, high: 60, night: 0, torch: 0, wound: 1 }, goal: Stand = { ...at }, seen = new Set<number>(), W = innerWidth, H = innerHeight, quality = 1, queued = 0, last = 0, held = false, busy = false, note = "";
 /** A walk that is under way. Any touch of the room ends it. */
 let walk: { t0: number; ms: number; from: Stand; step: (k: number, a: Stand) => Stand; done?: () => void } | null = null;
@@ -210,7 +210,8 @@ try {
   drawing = new Drawing(canvas); hang(hung); map.hang(hung.frame); canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); tip("The graphics chip stopped. Load the page again."); });
   if (still) { at = { ...at, turn: 0, away: hung.frame.away, high: 0 }; goal = { ...at }; }
   fit(1); drawing.draw(pose(at)); root.classList.add("ready"); usual();
-  if (!still) { say(GIFT ? "Someone wound this\nfor you." : "Just a tangle\nof thread."); start(4200, (k, a) => ({ ...a, turn: a.turn + 13 * DEG * k * k * (2 - k), away: a.away - 120 * k * k }), () => { setTimeout(() => say(""), 900); walkTo(0, 8200); }); }
+  if (BROKEN) { history.replaceState(null, "", location.pathname); menu = true; say("This link came\nthrough broken."); tip("Part of it is missing, so their sculpture is not here. Ask them to send the link again, or the film or the picture instead. What hangs here is only our sample."); offer([["Show me the sample", () => { tip(""); usual(); walkTo(0, 5200); }, "main"]]); }
+  else if (!still) { say(GIFT ? "Someone wound this\nfor you." : "Just a tangle\nof thread."); start(4200, (k, a) => ({ ...a, turn: a.turn + 13 * DEG * k * k * (2 - k), away: a.away - 120 * k * k }), () => { setTimeout(() => say(""), 900); walkTo(0, 8200); }); }
   wake();
 } catch { root.classList.add("ready"); offer([]); $("#map").hidden = true; tip("This browser can't draw the room. Try Chrome, Edge or Firefox on a laptop."); }
 (window as any).air = { get at() { return at; }, go: (s: Partial<Stand>) => { stop(); at = { ...at, ...s }; goal = { ...at }; held = true; wake(); }, draw: () => drawing.draw(pose(at)), drawing: () => drawing, size: fit, find };

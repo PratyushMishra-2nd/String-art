@@ -1,7 +1,7 @@
 // Draws the sculpture in its room with WebGL2. It draws when it is told to and never by itself.
 import { program, Sheet } from "../wall/draw.ts";
 import { FULL_V, PLASTER_F } from "../wall/shaders.ts";
-import { around, HOOPS_OUT, hoopTurn, nails, spotsOf, spotTurn, type Frame, type V3 } from "./frame.ts";
+import { around, HOOPS_OUT, hoopTurn, hub, nails, spotsOf, spotTurn, type Frame, type V3 } from "./frame.ts";
 import { daylight, ROOM, ROW, torchlight, type RGB } from "./light.ts";
 import { ALONE_F, ROOM_F, SHADOW_F, SHOW_F, STRAND_F, STRAND_V, THIN_F } from "./shaders.ts";
 /** Everything that decides one picture. `lens` is half the height of the view at a distance of 1. */
@@ -15,7 +15,7 @@ export function threads(path: number[], f: Frame) { const at = nails(f), o = new
 /** Hoops, pins, the cable it hangs from, and the weight that stops it turning. */
 export function metal(f: Frame) {
   const o: number[] = [], R = f.radius + HOOP.out, N = 144; for (let h = 0; h < f.hoops; h++) { const t = hoopTurn(f, h), at = (i: number): V3 => { const a = 2 * Math.PI * i / N, r = R * Math.sin(a); return [r * Math.sin(t), R * Math.cos(a), r * Math.cos(t)]; }; for (let i = 0; i < N; i++) o.push(...at(i), ...at(i + 1), rod(f), 2); }
-  for (const p of nails(f)) { const k = R / f.radius, j = (f.radius - 3) / f.radius; o.push(p[0] * k, p[1] * k, p[2] * k, p[0] * j, p[1] * j, p[2] * j, PIN, 3); }
+  const joint = hub(f); for (const p of nails(f)) { if (Math.hypot(p[0], p[2]) < joint) continue; const k = R / f.radius, j = (f.radius - 3) / f.radius; o.push(p[0] * k, p[1] * k, p[2] * k, p[0] * j, p[1] * j, p[2] * j, PIN, 3); }
   o.push(0, R - 6, 0, 0, R + 24, 0, 7, 2, 0, -R + 6, 0, 0, -R - 24, 0, 7, 2, /* the last three belong to the room, not to the ball */ 0, R + 22, 0, 0, ROOM.ceiling + 400, 0, .9, 4, 0, -R - 22, 0, 0, ROOM.floor + 62, 0, .6, 4, 0, ROOM.floor + 27, 0, 0, ROOM.floor + 29, 0, 27, 5); return new Float32Array(o);
 }
 type At = (name: string) => WebGLUniformLocation | null;

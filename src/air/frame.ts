@@ -26,6 +26,10 @@ export const spotsOf = (f: Frame) => f.spots?.length ?? f.hoops, aligned = (f: F
 export const spotTurn = (f: Frame, i: number) => f.spots?.[i] ?? i * Math.PI / f.hoops;
 export const hoopTurn = (f: Frame, i: number) => f.turns?.[i] ?? (i + .5) * Math.PI / f.hoops;
 export const around = (turn: number, away: number, y = 0): V3 => [Math.sin(turn) * away, y, Math.cos(turn) * away];
+/** The wood of a real hoop: how thick, and how far the thread lies beside the middle of it, in millimetres. */
+export const WOOD = 12, BESIDE = 9;
+/** At the top and bottom all hoops meet. Nails closer than this to the middle line would sit inside the joint, so nothing is wound on them. */
+export function hub(f: Frame) { const t = Array.from({ length: f.hoops }, (_, h) => ((hoopTurn(f, h) % Math.PI) + Math.PI) % Math.PI).sort((a, b) => a - b), gap = Math.min(...t.map((v, i) => (t[i + 1] ?? t[0]! + Math.PI) - v)); return (BESIDE + WOOD / 2) / Math.tan(gap / 2) + 4; }
 /** Every nail, hoop after hoop, clockwise from the top. Each hoop starts a little later than the last, so nails do not meet where hoops cross. */
 export function nails(f: Frame): V3[] {
   const o: V3[] = []; for (let h = 0; h < f.hoops; h++) { const t = hoopTurn(f, h); for (let i = 0; i < f.each; i++) { const a = 2 * Math.PI * (i + h / f.hoops) / f.each, r = f.radius * Math.sin(a); o.push([r * Math.sin(t), f.radius * Math.cos(a), r * Math.cos(t)]); } } return o;

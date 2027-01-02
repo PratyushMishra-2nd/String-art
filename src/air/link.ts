@@ -24,9 +24,11 @@ function spread(f: Frame, b: Uint8Array) {
   const M = f.hoops * f.each, to: number[][] = Array.from({ length: M }, () => []); let at = 0, lines = 0, code = 0, range = 0xffffffff; const next = () => b[at++] ?? 0; for (let i = 0; i < 4; i++) code = code * 256 + next();
   every(f, (c, k, i, j) => { const part = Math.floor(range / ALL) * c[k]!, yes = code < part; if (yes) range = part; else { code -= part; range -= part; } while (range < 2 ** 24) { code = code * 256 + next(); range *= 256; } learn(c, k, yes); if (yes) { to[i]!.push(j); to[j]!.push(i); if (++lines > MOST) throw new Error("too long"); } return +yes; }); return { to, lines };
 }
+/** The same shuffle everywhere, so the thread jumps all over the ball and every face comes up evenly, whenever you stop. */
+let seed = 0; const mixed = (a: number[]) => { const o = a.slice(); for (let i = o.length - 1; i > 0; i--) { seed = Math.imul(seed ^ seed >>> 15, 2246822519) + 0x9e3779b9 | 0; const j = ((seed ^ seed >>> 13) >>> 0) % (i + 1); [o[i], o[j]] = [o[j]!, o[i]!]; } return o; };
 /** One unbroken thread over every line once. It can be done because the lines came from one. */
 export function thread(to: number[][], lines: number): number[] | null {
-  const odd = to.flatMap((t, i) => t.length & 1 ? [i] : []); if (odd.length > 2 || !lines) return null; const M = to.length, gone = new Set<number>(), left = to.map(t => t.slice()), stack = [odd[0] ?? left.findIndex(t => t.length)], o: number[] = [];
+  const odd = to.flatMap((t, i) => t.length & 1 ? [i] : []); if (odd.length > 2 || !lines) return null; seed = 1; const M = to.length, gone = new Set<number>(), left = to.map(t => mixed(t)), stack = [odd[0] ?? left.findIndex(t => t.length)], o: number[] = [];
   while (stack.length) { const a = stack.at(-1)!, L = left[a]!; let b = -1; while (L.length) { const q = L.pop()!, key = Math.min(a, q) * M + Math.max(a, q); if (!gone.has(key)) { gone.add(key); b = q; break; } } if (b < 0) o.push(stack.pop()!); else stack.push(b); } return o.length === lines + 1 ? o : null;
 }
 const deg = (a?: number[]) => (a ?? []).map(v => Math.round(v * 1800 / Math.PI)).join("_"), rad = (s: string) => s ? s.split("_").map(v => +v * Math.PI / 1800) : undefined;

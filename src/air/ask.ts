@@ -2,7 +2,7 @@
 import type { Portrait } from "../engine/contract.ts";
 import type { Head } from "../photo/shape.ts";
 import { ask, blur } from "../engine/tone.ts";
-import { aligned, type Frame } from "./frame.ts";
+import { aligned, spotsOf, type Frame } from "./frame.ts";
 import { S } from "./lines.ts";
 const N = S * S, clamp = (v: number, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 /** A portrait, and where its hair, glasses and eyes are. `head` is missing for a pet, or when only the small cut-out model was there. */
@@ -17,8 +17,8 @@ const PALE = 200, SHADE = 90;
 const DEEPER = .783;
 /** Thread washes small details out, so they are asked for stronger than they are. Hair is mostly small details. */
 const FINE = .4, BROAD = .1, HAIR = 4;
-/** In a dark photo the skin, the beard and the glasses run into one patch of thread. The face is taken part of the way to a tone that leaves room for them, and light and dark are drawn further apart. */
-const CLEAR = 150, LIFT = .5, CONTRAST = 1.25;
+/** In a dark photo the skin, the beard and the glasses run into one patch of thread. The face is taken part of the way to a tone that leaves room for them, and light and dark are drawn further apart. With more than three people a dark face has less thread of its own to show in, so it is taken further. */
+const CLEAR = 150, LIFT = .5, CONTRAST = 1.25, CROWD = .8;
 /** Where a portrait sits in the window: half its width, its middle, in millimetres, and how far it is turned. */
 export type Place = { half: number; cx: number; cy: number; turn: number };
 export type Ask = { target: Uint8Array; care: Uint8Array; /** 1 where nobody is, so the tone there may change. */ back: Float32Array; at: Place };
@@ -41,14 +41,14 @@ export function eyeToEye(people: Person[], f: Frame): Place[] {
   return at.map((a, i) => { const e = eyes[i]; if (!e) return a; const k = wide / e.far, c = Math.cos(-e.turn), s = Math.sin(-e.turn); return { half: k * S / 2, cx: -(e.mx * c - e.my * s) * k, cy: y - (e.mx * s + e.my * c) * k, turn: -e.turn }; });
 }
 /** What to ask for, in the portrait's own pixels: details stronger, and light hair a touch darker than it is. `light` is 1 for hair as light as the skin. */
-function drawn(p: Person) {
+function drawn(p: Person, lift: number) {
   const made = new Uint8Array(N); ask(p, "light", 1, made); const t = Float32Array.from(made), h = p.head, near = blur(t, 2), far = blur(t, 7), hair = h ? blur(Float32Array.from(h.hair, (v, i) => h.extra[i]! > 128 ? 0 : v / 255), 1.2) : new Float32Array(N);
   let a = 0, an = 0, b = 0, bn = 0; for (let i = 0; i < N; i++) if (hair[i]! > .7) { a += t[i]!; an++; } else if (p.care[i]! >= 20 && hair[i]! < .1) { b += t[i]!; bn++; } const skin = b / Math.max(1, bn), light = an > 400 ? clamp((a / an - skin * .8) / (skin * .15)) : 0;
-  const face = skin + clamp(CLEAR - skin, 0, CLEAR) * LIFT; for (let i = 0; i < N; i++) t[i] = Math.max(0, face + (t[i]! - skin) * CONTRAST);
+  const face = skin + clamp(CLEAR - skin, 0, CLEAR) * lift; for (let i = 0; i < N; i++) t[i] = Math.max(0, face + (t[i]! - skin) * CONTRAST);
   return { light, tones: t.map((v, i) => clamp(v - 10 * light * hair[i]! + (1 + HAIR * hair[i]!) * (FINE * (v - near[i]!) + BROAD * (near[i]! - far[i]!)), 10, 252)) };
 }
 export function askFor(p: Person, f: Frame, at = placeOf(p, f)): Ask {
-  const { light, tones } = drawn(p), h = p.head, win = windowOf(f), [ow, oh] = oval(f), o: Ask = { target: new Uint8Array(N), care: new Uint8Array(N), back: new Float32Array(N), at }, ground = PALE + (SHADE - PALE) * light, c = Math.cos(at.turn), s = Math.sin(at.turn);
+  const { light, tones } = drawn(p, spotsOf(f) > 3 ? CROWD : LIFT), h = p.head, win = windowOf(f), [ow, oh] = oval(f), o: Ask = { target: new Uint8Array(N), care: new Uint8Array(N), back: new Float32Array(N), at }, ground = PALE + (SHADE - PALE) * light, c = Math.cos(at.turn), s = Math.sin(at.turn);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const X = ((x + .5) / S * 2 - 1) * win, Y = ((y + .5) / S * 2 - 1) * win, dx = (X - at.cx) / at.half, dy = (Y - at.cy) / at.half, u = clamp((dx * c + dy * s + 1) / 2 * S - .5, 0, S - 1.01), v = clamp((dy * c - dx * s + 1) / 2 * S - .5, 0, S - 1.01), q = (v | 0) * S + (u | 0), fx = u % 1, fy = v % 1, i = y * S + x;
     const read = (a: ArrayLike<number>) => (a[q]! * (1 - fx) + a[q + 1]! * fx) * (1 - fy) + (a[q + S]! * (1 - fx) + a[q + S + 1]! * fx) * fy, care = read(p.care), k = Math.hypot(X / ow, Y / oh), m = clamp((1 - k) / .16), body = h ? clamp((read(h.person) / 255 - .25) / .5) : clamp((care - 10.2) / 1.6);

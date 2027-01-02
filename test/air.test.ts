@@ -3,8 +3,9 @@ setDefaultTimeout(60_000); // whole sculptures are wound here
 import { bytes, face } from "../bench/faces.ts";
 import { askFor, asksFor, balance, eyeToEye, heart, placeOf, type Person } from "../src/air/ask.ts";
 import first from "../src/air/first.json";
-import { around, frameFor, hoopTurn, nails, seen, spotTurn, stepFrame } from "../src/air/frame.ts";
+import { around, frameFor, growFrame, hoopTurn, hub, nails, seen, spotTurn, stepFrame } from "../src/air/frame.ts";
 import { typescriptKernel, wasmKernel } from "../src/air/kernel.ts";
+import { build, cutting, metres, placed, plate, SIZES } from "../src/air/build.ts";
 import { unwrap, wrap } from "../src/air/link.ts";
 import { lay, MOST_VIEWS, pair, pairs, S } from "../src/air/lines.ts";
 import { planner } from "../src/air/plan.ts";
@@ -65,4 +66,15 @@ test("a link carries the whole sculpture, in one unbroken thread, and a broken l
     expect(unwrap(link.slice(0, -400))).toBeNull(); expect(unwrap(link.replace(/.{400}(?=\.\d+$)/, ""))).toBeNull();
   }
   for (const bad of ["", "#ball=1.", "#ball=1.9.9.9.0....AAAA.5", "#ball=1.2.9999.1.0....AAAA.5", "#for=1"]) expect(unwrap(bad)).toBeNull();
+});
+test("the parts to cut put every nail where the plan wants it, and no slot touches another", () => {
+  for (const f of [frameFor(2), frameFor(3), frameFor(4), frameFor(6), stepFrame(), growFrame(3)]) for (const cm of SIZES) {
+    const b = build(f, cm), at = nails(f), seen_ = new Set<string>(); expect(b.pieces.length).toBe(f.hoops * 2);
+    for (const p of b.pieces) for (const q of p.nails) { const r = placed(p, q); for (const k of [0, 1, 2] as const) expect(Math.abs(r[k] - at[q.i]![k] * b.size)).toBeLessThan(1e-6); seen_.add(b.label(q.i)); }
+    expect(seen_.size).toBe(at.filter(p => Math.hypot(p[0], p[2]) >= hub(f)).length);
+    // a slot's corners seen from the next slot: all on one side of it
+    for (const below of [false, true]) { const s = plate(b, below).slots; for (const a of s) for (const c of s) if (a !== c) { const apart = [[a, c], [c, a]].some(([m, n]) => [0, 1, 2, 3].some(i => { const p = m!.corners[i]!, q = m!.corners[(i + 1) % 4]!, o = m!.corners[(i + 2) % 4]!, side = (w: readonly [number, number]) => (q[0] - p[0]) * (w[1] - p[1]) - (q[1] - p[1]) * (w[0] - p[0]), mine = Math.sign(side(o)); return n!.corners.every(w => side(w) * mine < 0); })); expect(apart).toBe(true); } }
+    expect(cutting(b)).toContain("mm\" viewBox");
+  }
+  const b = build(frameFor(first.people), 72); expect(first.path.every(i => b.label(i) !== "?")).toBe(true); expect(metres(b, first.path)).toBeGreaterThan(5000);
 });
