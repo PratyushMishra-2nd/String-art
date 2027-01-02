@@ -10,7 +10,7 @@ export type Frame = {
 };
 export const MOST_PEOPLE = 4, NAILS = 720;
 /** Two hoops for one or two people, and one more for each person after that. */
-export const frameFor = (people: number): Frame => { const hoops = Math.max(2, Math.min(MOST_PEOPLE, people)); return { hoops, each: hoops === 2 ? 320 : NAILS / hoops, radius: 360, threadMm: .25, away: 2000 }; };
+export const frameFor = (people: number): Frame => { const hoops = Math.max(2, Math.min(MOST_PEOPLE, people)); return { hoops, each: hoops === 2 ? 320 : NAILS / hoops, radius: 360, threadMm: .18, away: 2000 }; };
 /** Which way each magic spot lies from the ball, in radians. Spots are halfway between hoops, so no hoop is ever in front of a face. */
 export const spotTurn = (f: Frame, i: number) => i * Math.PI / f.hoops;
 export const hoopTurn = (f: Frame, i: number) => (i + .5) * Math.PI / f.hoops;
