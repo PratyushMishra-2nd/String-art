@@ -178,7 +178,7 @@ const line = document.createElement("input"); line.type = "text"; line.maxLength
 const spoken = () => hung.note || (hung.grown ? "A whole life\nin one thread." : hung.people > 1 ? `One thread.\n${capital(NUMBER[hung.people]!)} people.` : "One thread.\nOne face.");
 function share() {
   day(); menu = true; say("Take it home."); tip("Write a few words to go with it, if you like."); line.value = hung.note;
-  offer([line, canFilm() ? ["Film the walk", () => void shoot(), "main"] : null, ["Save a picture", () => void still_()], ["Copy a link", () => void copy()], ["See it in my room", () => { wall.value = ""; wall.click(); }], ["Back", () => { say(""); tip(""); here = -1; usual(); wake(); }]]); wake();
+  offer([line, canFilm() ? ["Film the walk", () => void shoot(), "main"] : null, ["Save a picture", () => void still_()], ["Copy a link", () => void copy()], ["Build the real one", () => { const own = packed({ frame: hung.frame, people: hung.people, path: hung.path, note: hung.note }); history.replaceState(null, "", own); location.href = `./build.html${own}`; }], ["See it in my room", () => { wall.value = ""; wall.click(); }], ["Back", () => { say(""); tip(""); here = -1; usual(); wake(); }]]); wake();
 }
 // ---- your own room ----
 const wall = $<HTMLInputElement>("#wall"), paper = $<HTMLCanvasElement>("#home"); let home: Home | null = null, closeUp = false;

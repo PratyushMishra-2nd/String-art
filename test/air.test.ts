@@ -1,6 +1,7 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 setDefaultTimeout(60_000); // whole sculptures are wound here
 import { bytes, face } from "../bench/faces.ts";
+import { catcher, named, read } from "../src/air/along.ts";
 import { askFor, asksFor, balance, eyeToEye, heart, placeOf, type Person } from "../src/air/ask.ts";
 import first from "../src/air/first.json";
 import { around, frameFor, growFrame, hoopTurn, hub, nails, seen, spotTurn, stepFrame } from "../src/air/frame.ts";
@@ -74,7 +75,16 @@ test("the parts to cut put every nail where the plan wants it, and no slot touch
     expect(seen_.size).toBe(at.filter(p => Math.hypot(p[0], p[2]) >= hub(f)).length);
     // a slot's corners seen from the next slot: all on one side of it
     for (const below of [false, true]) { const s = plate(b, below).slots; for (const a of s) for (const c of s) if (a !== c) { const apart = [[a, c], [c, a]].some(([m, n]) => [0, 1, 2, 3].some(i => { const p = m!.corners[i]!, q = m!.corners[(i + 1) % 4]!, o = m!.corners[(i + 2) % 4]!, side = (w: readonly [number, number]) => (q[0] - p[0]) * (w[1] - p[1]) - (q[1] - p[1]) * (w[0] - p[0]), mine = Math.sign(side(o)); return n!.corners.every(w => side(w) * mine < 0); })); expect(apart).toBe(true); } }
-    expect(cutting(b)).toContain("mm\" viewBox");
+    expect(cutting(b).svg).toContain("mm\" viewBox");
   }
   const b = build(frameFor(first.people), 72); expect(first.path.every(i => b.label(i) !== "?")).toBe(true); expect(metres(b, first.path)).toBeGreaterThan(5000);
+});
+test("winding by hand: your place is kept, nonsense is not, and two people take turns", () => {
+  expect(read(JSON.stringify({ done: 412, names: ["Me", "Amma"] }), 1000)).toEqual({ done: 412, names: ["Me", "Amma"] });
+  expect(read(JSON.stringify({ done: 5000, names: 3 }), 1000)).toEqual({ done: 1000, names: [] }); expect(read("nonsense", 1000).done).toBe(0); expect(read(null, 1000).done).toBe(0);
+  expect([0, 1, 2].map(i => catcher(["Me", "Amma"], i))).toEqual(["Me", "Amma", "Me"]); expect(catcher([], 4)).toBe(""); expect(named([1, 2, 3])).not.toBe(named([1, 3, 2]));
+});
+test("a wound ball fills evenly, and a link always gives the same order", () => {
+  const f = frameFor(3), hash = wrap({ frame: f, people: 3, path: first.path, note: "" }), a = unwrap(hash)!.path, b = unwrap(hash)!.path; expect(a).toEqual(b);
+  const half = [0, 1, 2].map(h => a.slice(0, a.length >> 1).filter(n => Math.floor(n / f.each) === h).length / a.filter(n => Math.floor(n / f.each) === h).length); for (const v of half) expect(Math.abs(v - .5)).toBeLessThan(.05);
 });

@@ -4,8 +4,8 @@ import { ROOM } from "./light.ts";
 const SVG = "http://www.w3.org/2000/svg", R = 100, mm = (v: number) => v / ROOM.wall * R, at = (turn: number, away: number) => [Math.sin(turn) * mm(away), Math.cos(turn) * mm(away)] as const;
 const tag = (name: string, set: Record<string, string | number>) => { const e = document.createElementNS(SVG, name); for (const k in set) e.setAttribute(k, String(set[k])); return e; };
 /** The thread as the eye at one magic spot sees it, drawn small. Each place counts how much thread crosses it; the most is black and the least is paper, so a face reads at the size of a coin. */
-export function small(path: number[], f: Frame, spot: number, side: number) {
-  const see = seen(around(spotTurn(f, spot), f.away)), k = side / 2 / (f.radius * .68), P = nails(f).map(n => { const [x, y] = see(n); return [side / 2 + x * k, side / 2 - y * k] as const; }), sum = new Float32Array(side * side);
+export function small(path: number[], f: Frame, spot: number, side: number, /** Nails that are not where they should be, or an eye that is not. */ off: { at?: V3[]; eye?: V3 } = {}) {
+  const see = seen(off.eye ?? around(spotTurn(f, spot), f.away)), k = side / 2 / (f.radius * .68), P = (off.at ?? nails(f)).map(n => { const [x, y] = see(n); return [side / 2 + x * k, side / 2 - y * k] as const; }), sum = new Float32Array(side * side);
   for (let i = 1; i < path.length; i++) {
     const a = P[path[i - 1]!]!, b = P[path[i]!]!, dx = b[0] - a[0], dy = b[1] - a[1], n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))) || 1, w = Math.hypot(dx, dy) / n;
     for (let s = 0; s <= n; s++) { const x = a[0] + dx * s / n - .5, y = a[1] + dy * s / n - .5, ix = Math.floor(x), iy = Math.floor(y); if (ix < 0 || iy < 0 || ix >= side - 1 || iy >= side - 1) continue; const u = x - ix, v = y - iy, q = iy * side + ix; sum[q]! += w * (1 - u) * (1 - v); sum[q + 1]! += w * u * (1 - v); sum[q + side]! += w * (1 - u) * v; sum[q + side + 1]! += w * u * v; }
