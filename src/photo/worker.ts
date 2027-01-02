@@ -11,7 +11,7 @@ async function answer(m: any): Promise<unknown> {
   const f = await ready; if (m.do === "live") return (film ??= camera(f))(m.image, m.ms);
   let p = kept.get(m.photo); if (!p) { if (!m.image) return "again"; kept.set(m.photo, p = open(m.image)); m.image.close(); if (kept.size > 2) kept.delete(kept.keys().next().value!); }
   if (m.do === "read") { const r = await read(f, p), k = p.k; return { notes: r.notes, measure: r.measure, board: r.board, faces: r.faces.map((q, id) => ({ id, x: (q.x - q.w / 2) / k, y: (q.y - q.h / 2) / k, width: q.w / k, height: q.h / k, notes: r.each[id] })) }; }
-  const { portrait: r, square: s, measure } = await portrait(f, p, m.face, m.crop), b = m.face === null ? undefined : p.faces?.[m.face]; return { portrait: r, notes: b ? notesFor(p, b, measure) : [], crop: { x: (s.x - s.side / 2) / p.k, y: (s.y - s.side / 2) / p.k, size: s.side / p.k } };
+  const { portrait: r, square: s, measure, head } = await portrait(f, p, m.face, m.crop), b = m.face === null ? undefined : p.faces?.[m.face]; return { portrait: r, head, notes: b ? notesFor(p, b, measure) : [], crop: { x: (s.x - s.side / 2) / p.k, y: (s.y - s.side / 2) / p.k, size: s.side / p.k } };
 }
 self.onmessage = e => { if (e.data.do === "whole") { ready.then(async f => { await f.whole; self.postMessage({ id: e.data.id, value: f.careful() }); }, x => self.postMessage({ id: e.data.id, error: String(x) })); return; } // may take long, so it must not hold up the line
   line = line.then(async () => { try { self.postMessage({ id: e.data.id, value: await answer(e.data) }); } catch (x) { self.postMessage({ id: e.data.id, error: String(x) }); } }); };

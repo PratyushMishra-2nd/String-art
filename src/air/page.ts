@@ -1,5 +1,5 @@
 // The sculpture's room: you walk round a tangle until you stand in the right place.
-import { frame as portraitOf, readPhoto, warm } from "../photo/index.ts";
+import { cropOf, frame as portraitOf, headOf, readPhoto, warm } from "../photo/index.ts";
 import type { Portrait } from "../engine/contract.ts";
 import { Drawing, type Pose } from "./draw.ts";
 import { around, frameFor, spotTurn, stepFrame, type Frame, type V3 } from "./frame.ts";
@@ -138,4 +138,4 @@ try {
   if (!still) { say("Just a tangle\nof thread."); walk = { t0: 0, ms: 4200, from: at, step: (k, a) => ({ ...a, turn: a.turn + 13 * DEG * k * k * (2 - k), away: a.away - 120 * k * k }), done: () => { setTimeout(() => say(""), 900); walkTo(0, 8200); } }; }
   wake();
 } catch { root.classList.add("ready"); tip("This browser can't draw the room. Try Chrome, Edge or Firefox on a laptop."); for (const b of [nextB, darkB, pickB, stepB]) b.hidden = true; }
-(window as any).air = { get at() { return at; }, go: (s: Partial<Stand>) => { walk = null; at = { ...at, ...s }; goal = { ...at }; held = true; wake(); }, draw: () => drawing.draw(pose(at)), drawing: () => drawing, size: fit };
+(window as any).air = { get at() { return at; }, go: (s: Partial<Stand>) => { walk = null; at = { ...at, ...s }; goal = { ...at }; held = true; wake(); }, draw: () => drawing.draw(pose(at)), drawing: () => drawing, size: fit, photo: { warm, readPhoto, portraitOf, headOf, cropOf } };

@@ -1,11 +1,12 @@
 // The photo step for the screens. All the work happens in one worker on this device; the photo is never sent anywhere.
 import type { Portrait } from "../engine/contract.ts";
+import type { Head } from "./shape.ts";
 /** A face in the photo, in photo pixels: the box from hairline to chin, by its top left corner. `id` 0 is the biggest.
  *  `notes`: what may spoil this face, worst first. For faces after the first, the light is only judged once they are framed: see `notesOf`. */
 export type Found = { id: number; x: number; y: number; width: number; height: number; notes?: string[] };
 /** A square in photo pixels, by its top left corner. It may reach past the photo's edge. */
 export type Crop = { x: number; y: number; size: number };
-let worker: Worker | null = null, next = 0, photos = 0, busy = false; const waiting = new Map<number, { ok: (v: any) => void; no: (e: Error) => void }>(), names = new WeakMap<ImageBitmap, number>(), crops = new WeakMap<Portrait, Crop>(), told = new WeakMap<Portrait, string[]>();
+let worker: Worker | null = null, next = 0, photos = 0, busy = false; const waiting = new Map<number, { ok: (v: any) => void; no: (e: Error) => void }>(), names = new WeakMap<ImageBitmap, number>(), crops = new WeakMap<Portrait, Crop>(), told = new WeakMap<Portrait, string[]>(), heads = new WeakMap<Portrait, Head>();
 function start() {
   if (worker) return worker; worker = new Worker(new URL("photo/worker.js", document.baseURI), { type: "module" });
   worker.onmessage = e => { const w = waiting.get(e.data.id); waiting.delete(e.data.id); if (w) e.data.error ? w.no(new Error(e.data.error)) : w.ok(e.data.value); };
@@ -19,9 +20,11 @@ export const warm = (): Promise<boolean> => ask({ do: "whole" });
 /** Finds every face, biggest first, and says in plain words what may spoil the portrait, worst first. With several faces `notes` is only about that; use each face's own `notes`. `board`: "both" when white thread on black would hold up too; otherwise suggest black on white. */
 export const readPhoto = (image: ImageBitmap): Promise<{ faces: Found[]; notes: string[]; board: "light" | "both" }> => about(image, { do: "read" });
 /** The framed Portrait. `face` null: a pet or an object. `crop` null: framed for you; `cropOf` says where. */
-export async function frame(image: ImageBitmap, face: Found | null, crop: Crop | null): Promise<Portrait> { const r = await about(image, { do: "frame", face: face?.id ?? null, crop }); crops.set(r.portrait, r.crop); told.set(r.portrait, r.notes); return r.portrait; }
+export async function frame(image: ImageBitmap, face: Found | null, crop: Crop | null): Promise<Portrait> { const r = await about(image, { do: "frame", face: face?.id ?? null, crop }); crops.set(r.portrait, r.crop); told.set(r.portrait, r.notes); if (r.head) heads.set(r.portrait, r.head); return r.portrait; }
 /** The square a Portrait was cut from, so the screen can show it and let people move it. */
 export const cropOf = (p: Portrait) => crops.get(p) ?? null;
+/** Where the hair, glasses, eyes and mouth are. Null for a pet, or before the larger model has arrived. */
+export const headOf = (p: Portrait) => heads.get(p) ?? null;
 /** Everything there is to say about the face in a Portrait, its light included. */
 export const notesOf = (p: Portrait) => told.get(p) ?? [];
 /** One camera frame. Null when there is no face, or while the last frame is still being worked on. */

@@ -9,6 +9,13 @@ export type Measure = { skin: number; /** the brightest part of the photo */ whi
 const n = SIZE, N = n * n, BACK = .45, OVAL = [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
 const EYES = [[33,246,161,160,159,158,157,173,133,155,154,153,145,144,163,7],[263,466,388,387,386,385,384,398,362,382,381,380,374,373,390,249]], BROWS = [[70,63,105,66,107,55,65,52,53,46],[300,293,334,296,336,285,295,282,283,276]];
 const LIPS = [61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146], MOUTH = [78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95], NOSE = [129,98,97,2,326,327,358,4];
+/** What the sculpture wants to know beyond the grey picture. Maps are SIZE by SIZE, 0 to 255; points are in the same pixels. */
+export type Head = { hair: Uint8Array; /** glasses, hats and scarves */ extra: Uint8Array; person: Uint8Array; eyes: [Pt, Pt]; mouth: Pt; chin: Pt; top: Pt };
+/** Only for a face, and only once the larger model is here. */
+export function headOf(c: Cut): Head | null {
+  const f = c.faces[0]; if (!f || !c.hair || !c.extra) return null; const b = (m: Float32Array) => Uint8Array.from(m, v => Math.round(Math.max(0, Math.min(1, v)) * 255)), mid = (...ids: number[]) => ({ x: ids.reduce((s, i) => s + f[i]!.x, 0) / ids.length, y: ids.reduce((s, i) => s + f[i]!.y, 0) / ids.length });
+  return { hair: b(c.hair), extra: b(c.extra), person: b(c.person), eyes: [mid(33, 133), mid(263, 362)], mouth: mid(13, 14), chin: f[152]!, top: f[10]! };
+}
 const clamp = (v: number, a = 0, b = 1) => v < a ? a : v > b ? b : v, map = (f: (i: number) => number) => { const o = new Float32Array(N); for (let i = 0; i < N; i++) o[i] = f(i); return o; };
 export const ring = map(i => Math.hypot(i % n + .5 - n / 2, (i / n | 0) + .5 - n / 2) < .49 * n ? 1 : 0);
 /** One box blur along k lines of m values: d from value to value, e from line to line. */

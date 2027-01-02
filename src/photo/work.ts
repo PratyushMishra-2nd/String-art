@@ -2,8 +2,8 @@
 import { SIZE, type Portrait } from "../engine/contract.ts";
 import { canvas, cut, shrink, square, thing, type Face, type Finder, type Square } from "./find.ts";
 import { judge, say, suits } from "./notes.ts";
-import { shape, type Measure, type Parts } from "./shape.ts";
-export type Made = { portrait: Portrait; measure: Measure | null; square: Square };
+import { headOf, shape, type Cut, type Head, type Measure, type Parts } from "./shape.ts";
+export type Made = { portrait: Portrait; measure: Measure | null; square: Square; head: Head | null };
 export type Photo = { c: OffscreenCanvas; k: number; faces: Face[] | null; made: Map<number, Made> };
 export const open = (b: ImageBitmap): Photo => ({ ...shrink(b, 1600), faces: null, made: new Map() });
 const place = (s: Square) => (f: Face) => f.points.map(p => ({ x: (p.x - s.x) / s.side * SIZE + SIZE / 2, y: (p.y - s.y) / s.side * SIZE + SIZE / 2 }));
@@ -16,7 +16,7 @@ const pixels = (c: OffscreenCanvas) => c.getContext("2d")!.getImageData(0, 0, SI
 export async function portrait(f: Finder, p: Photo, who: number | null, crop: { x: number; y: number; size: number } | null): Promise<Made> {
   const all = p.faces ??= f.all(p.c), b = who === null ? null : all[who] ?? null, k = p.k, key = b ? who! : -1, had = crop ? undefined : p.made.get(key); if (had) return had;
   const s = crop ? { x: (crop.x + crop.size / 2) * k, y: (crop.y + crop.size / 2) * k, side: crop.size * k } : b ? square(f, p.c, b) : thing(f, p.c);
-  const c = cut(p.c, s.x, s.y, s.side, SIZE), m: Parts = b ? await f.parts(c) : f.quick(c), put = place(s), r = { ...shape({ ...m, rgba: pixels(c), faces: b ? [put(b)] : [], others: b ? all.filter(q => q !== b).map(put) : [], inside: inside(p.c, s) }), square: s };
+  const c = cut(p.c, s.x, s.y, s.side, SIZE), m: Parts = b ? await f.parts(c) : f.quick(c), put = place(s), whole: Cut = { ...m, rgba: pixels(c), faces: b ? [put(b)] : [], others: b ? all.filter(q => q !== b).map(put) : [], inside: inside(p.c, s) }, r = { ...shape(whole), square: s, head: headOf(whole) };
   if (!crop && (!b || f.careful())) p.made.set(key, r); return r;
 }
 /** What the face points alone can tell. Costs nothing, so every face gets it. */
