@@ -1,0 +1,228 @@
+/// The sculpture solver: one thread between nails in space, planned for up to four eyes at once.
+/// Integers only, so its twin in src/air/kernel.ts gives exactly the same thread.
+/// Every eye has its own 256 by 256 picture. Table positions are masked or checked once at the door. Scores read the gain
+/// pictures through a raw pointer, which is only safe because src/air/lines.ts keeps every line inside its picture.
+namespace air
+
+/// Error change at one pixel if one more thread of darkness `a` crossed it. Positive is better.
+@inline(always) fn gain(target: [u8], care: [u8], dark: [u16], lut: [i32], p: u64, a: i32) -> i16 {
+    let d: i32 = dark[p & 262143].to_i32()
+    let q = d + a
+    if q > 8191 { q = 8191 }
+    if d > 8191 { d = 8191 }
+    let t: i32 = target[p & 262143].to_i32() * 16
+    let x = lut[d.to_u64() & 8191] - t
+    let y = lut[q.to_u64() & 8191] - t
+    let v = (((x * x - y * y) >> 6) * care[p & 262143].to_i32()) >> 4
+    if v > 32767 { v = 32767 }
+    if v < -32767 { v = -32767 }
+    v.to_i16()
+}
+
+/// What one line is worth: the gains under it, for every eye at once. Each eye has three numbers: start and steps, position, slope and thickness.
+@inline(always) @overflow(wrap) fn score(base: std.ffi.MutPtr<i16>, geom: [i32], c: u64, views: u64) -> i32 needs { std.Unsafe } {
+    let all: i32 = 0
+    let q: u64 = c * views * 3
+    for v in 0..views {
+        let w: i32 = geom[q]
+        let pos: i32 = geom[q + 1]
+        let s: i32 = geom[q + 2]
+        let step: i32 = s >> 11
+        let n: i32 = w >> 17
+        let at: u32 = (w & 131071).to_u32() + (v.to_u32() << 17)
+        let sum: i32 = 0
+        let i: i32 = 0
+        while i < n {
+            let k = std.ffi.MutPtr.add(base, (at + (pos >> 16).to_u32()).to_u64())
+            let f: i32 = (pos >> 10) & 63
+            sum = sum + k.read_at(0).to_i32() * (64 - f) + k.read_at(1).to_i32() * f
+            at = at + 256
+            pos = pos + step
+            i += 1
+        }
+        all = all + (((sum >> 10) * (s & 2047)) >> 4)
+        q += 3
+    }
+    all
+}
+
+/// The number of the line between two nails.
+@inline(always) fn line(a: u64, b: u64, n: u64) -> u64 {
+    if a < b { a * (2 * n - a - 1) / 2 + b - a - 1 } else { b * (2 * n - b - 1) / 2 + a - b - 1 }
+}
+
+/// Scores the line between two nails and remembers it both ways.
+@inline(always) @overflow(wrap) fn price(g: std.ffi.MutPtr<i16>, geom: [i32], mut worth: [i32], a: u64, b: u64, n: u64, views: u64) -> i32 needs { std.Unsafe } {
+    let s = score(g, geom, line(a, b, n), views)
+    worth[a * n + b] = s
+    worth[b * n + a] = s
+    s
+}
+
+/// Puts a thread on, or takes it off when `off` is true, for every eye, and refreshes the gains it touches.
+@overflow(wrap) fn put(g: std.ffi.MutPtr<i16>, target: [u8], care: [u8], mut dark: [u16], lut: [i32], geom: [i32], mut free: [u8], a: u64, b: u64, n: u64, views: u64, cover: i32, off: bool) -> u32 needs { std.Unsafe } {
+    let open: u8 = if off { 1 } else { 0 }
+    free[a * n + b] = open
+    free[b * n + a] = open
+    let q: u64 = line(a, b, n) * views * 3
+    for v in 0..views {
+        let w: i32 = geom[q]
+        let pos: i32 = geom[q + 1]
+        let s: i32 = geom[q + 2]
+        let step: i32 = s >> 11
+        let col = (w & 65536) == 0
+        let all: i32 = (cover * (s & 2047)) >> 8
+        let x0: u64 = ((w >> 8) & 255).to_u64()
+        let steps: i32 = w >> 17
+        let i: i32 = 0
+        while i < steps {
+            let k: u64 = (pos >> 16).to_u64()
+            let u: i32 = (all * ((pos >> 10) & 63)) >> 6
+            for j in 0..2 {
+                let x = if col { x0 } else { k + j }
+                let y = if col { k + j } else { x0 }
+                let p = v * 65536 + y * 256 + x
+                let part: i32 = if j == 1 { u } else { all - u }
+                let d: i32 = dark[p & 262143].to_i32()
+                dark[p & 262143] = (if off { d - part } else { d + part }).to_u16()
+                let e = gain(target, care, dark, lut, p, cover)
+                g.write_at((v * 131072 + x * 256 + y) & 524287, e)
+                g.write_at((v * 131072 + 65536 + y * 256 + x) & 524287, e)
+            }
+            x0 += 1
+            pos = pos + step
+            i += 1
+        }
+        q += 3
+    }
+    0
+}
+
+/// The tables must be their full size, and the nails and eyes few enough to fit them.
+@inline(always) fn fits(glen: u32, target: [u8], care: [u8], dark: [u16], lut: [i32], geom: [i32], free: [u8], worth: [i32], nails: u32, views: u32) -> bool {
+    let n: u64 = nails.to_u64()
+    glen == 524288 && target.len() == 262144 && care.len() == 262144 && dark.len() == 262144 && lut.len() == 8192 && views >= 1 && views <= 4 && n >= 2 && n <= 720 && free.len() >= n * n && worth.len() >= n * n && geom.len() >= n * (n - 1) / 2 * views.to_u64() * 3
+}
+
+/// Works out every gain, then what every line is worth.
+@export("air_look") @overflow(wrap) pub fn look(g: std.ffi.MutPtr<i16>, glen: u32, target: [u8], care: [u8], dark: [u16], lut: [i32], geom: [i32], free: [u8], mut worth: [i32], nails: u32, views: u32, a: i32) -> u32 {
+    if !fits(glen, target, care, dark, lut, geom, free, worth, nails, views) { return 0 }
+    let n: u64 = nails.to_u64()
+    let m: u64 = views.to_u64()
+    for v in 0..m {
+        for y in 0..256 {
+            for x in 0..256 {
+                let p: u64 = v * 65536 + y * 256 + x
+                let e = gain(target, care, dark, lut, p, a)
+                provide { std.Unsafe } {
+                    g.write_at((v * 131072 + x * 256 + y) & 524287, e)
+                    g.write_at((v * 131072 + 65536 + y * 256 + x) & 524287, e)
+                }
+            }
+        }
+    }
+    for i in 0..n {
+        worth[i * n + i] = 0
+        for j in (i + 1)..n {
+            let _s = provide { std.Unsafe } { price(g, geom, mut worth, i, j, n, m) }
+        }
+    }
+    1
+}
+
+/// Winds on from `path[done]` until `want` lines are on or nothing helps. Returns the lines on now.
+@export("air_wind") @overflow(wrap) pub fn wind(g: std.ffi.MutPtr<i16>, glen: u32, target: [u8], care: [u8], mut dark: [u16], lut: [i32], geom: [i32], mut free: [u8], mut worth: [i32], mut path: [i32], nails: u32, views: u32, a: i32, from: u32, want: u32) -> u32 {
+    if !fits(glen, target, care, dark, lut, geom, free, worth, nails, views) || want.to_u64() >= path.len() { return 0 }
+    let n: u64 = nails.to_u64()
+    let m: u64 = views.to_u64()
+    let done: u64 = from.to_u64()
+    while done < want.to_u64() {
+        let at: u64 = path[done].to_u64()
+        let base = at * n
+        let top: i32 = 0
+        let who: u64 = 0
+        for q in 0..n {
+            if free[base + q] != 0 && worth[base + q] > top {
+                top = worth[base + q]
+                who = q
+            }
+        }
+        if top <= 0 { break }
+        let best: i32 = 0
+        let pick: u64 = n
+        let first = provide { std.Unsafe } { price(g, geom, mut worth, at, who, n, m) }
+        if first > 0 {
+            best = first
+            pick = who
+        }
+        for q in 0..n {
+            if free[base + q] != 0 && worth[base + q] > best {
+                let s = provide { std.Unsafe } { price(g, geom, mut worth, at, q, n, m) }
+                if s > best {
+                    best = s
+                    pick = q
+                }
+            }
+        }
+        if pick == n { break }
+        let _p = provide { std.Unsafe } { put(g, target, care, mut dark, lut, geom, mut free, at, pick, n, m, a, false) }
+        done += 1
+        path[done] = pick.to_i32()
+    }
+    done.to_u32()
+}
+
+/// Takes each turn from `from` up to `to` off its nail and puts it where its two lines do most good. Returns how many moved.
+@export("air_polish") @overflow(wrap) pub fn polish(g: std.ffi.MutPtr<i16>, glen: u32, target: [u8], care: [u8], mut dark: [u16], lut: [i32], geom: [i32], mut free: [u8], mut worth: [i32], mut path: [i32], nails: u32, views: u32, cover: i32, from: u32, to: u32) -> u32 {
+    if !fits(glen, target, care, dark, lut, geom, free, worth, nails, views) || from < 1 || to.to_u64() >= path.len() { return 0 }
+    let n: u64 = nails.to_u64()
+    let m: u64 = views.to_u64()
+    let moved: u32 = 0
+    for i in from.to_u64()..to.to_u64() {
+        let a: u64 = path[i - 1].to_u64()
+        let b: u64 = path[i].to_u64()
+        let c: u64 = path[i + 1].to_u64()
+        if a != c {
+            provide { std.Unsafe } {
+                let _x = put(g, target, care, mut dark, lut, geom, mut free, a, b, n, m, cover, true)
+                let _y = put(g, target, care, mut dark, lut, geom, mut free, b, c, n, m, cover, true)
+                let ra = a * n
+                let rc = c * n
+                let best: i32 = price(g, geom, mut worth, a, b, n, m) + price(g, geom, mut worth, b, c, n, m)
+                let pick = b
+                let top = best
+                let who = b
+                for q in 0..n {
+                    if free[ra + q] != 0 && free[rc + q] != 0 {
+                        let s: i32 = worth[ra + q] + worth[rc + q]
+                        if s > top {
+                            top = s
+                            who = q
+                        }
+                    }
+                }
+                if who != b {
+                    let s: i32 = price(g, geom, mut worth, a, who, n, m) + price(g, geom, mut worth, who, c, n, m)
+                    if s > best {
+                        best = s
+                        pick = who
+                    }
+                }
+                for q in 0..n {
+                    if free[ra + q] != 0 && free[rc + q] != 0 && worth[ra + q] + worth[rc + q] > best {
+                        let s: i32 = price(g, geom, mut worth, a, q, n, m) + price(g, geom, mut worth, q, c, n, m)
+                        if s > best {
+                            best = s
+                            pick = q
+                        }
+                    }
+                }
+                let _z = put(g, target, care, mut dark, lut, geom, mut free, a, pick, n, m, cover, false)
+                let _w = put(g, target, care, mut dark, lut, geom, mut free, pick, c, n, m, cover, false)
+                path[i] = pick.to_i32()
+                if pick != b { moved += 1 }
+            }
+        }
+    }
+    moved
+}
