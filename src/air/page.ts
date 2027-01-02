@@ -74,7 +74,7 @@ function arrive() {
   const fresh = !seen.has(on); seen.add(on); if (fresh && on < hung.people) map.found(on, hung.path, f); const all = seen.size >= spotsOf(f), heart = on >= hung.people, left = hung.people - [...seen].filter(i => i < hung.people).length;
   if (dark) say(heart ? "Its shadow\nis a heart." : f.spots ? on ? "And now\nsomeone else." : "The same thread,\ndrawn by light." : left ? "The same thread,\ndrawn by light." : "One lamp.\nEveryone you love.");
   else if (f.spots) { say(on === 0 ? "Now take one\nslow step." : "And they turn into\nsomeone else."); tip("Drag slowly. One face turns into the other."); }
-  else { say(heart ? "And from the side,\na heart." : seen.size === 1 ? "Until you stand\nright here." : left ? "Someone else.\nIn the same thread." : hung.people > 1 ? `One thread.\n${NUMBER[hung.people]!.replace(/^./, c => c.toUpperCase())} people.` : "There you are."); tip(all ? "" : seen.size > 1 ? "Keep walking. There is one more." : hung.people > 1 ? "Drag to walk round it. Someone else is in there." : "Drag to walk round it. Something else is in there."); }
+  else { say(heart ? "And from the side,\na heart." : seen.size === 1 ? "Until you stand\nright here." : left ? "Someone else.\nIn the same thread." : hung.people > 1 ? `One thread.\n${NUMBER[hung.people]!.replace(/^./, c => c.toUpperCase())} people.` : "There you are."); tip(all ? "" : seen.size > 1 ? `Keep walking. There ${left === 1 ? "is one more" : `are ${NUMBER[left]} more`}.` : hung.people > 1 ? "Drag to walk round it. Someone else is in there." : "Drag to walk round it. Something else is in there."); }
   if (note) { tip(note); note = ""; } if (!menu) usual();
 }
 /** A smaller set of choices is open, so arriving somewhere does not replace it. */
