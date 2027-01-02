@@ -1,12 +1,12 @@
 // Draws the sculpture in its room with WebGL2. It draws when it is told to and never by itself.
 import { program, Sheet } from "../wall/draw.ts";
 import { FULL_V, PLASTER_F } from "../wall/shaders.ts";
-import { around, hoopTurn, nails, spotsOf, spotTurn, type Frame, type V3 } from "./frame.ts";
+import { around, HOOPS_OUT, hoopTurn, nails, spotsOf, spotTurn, type Frame, type V3 } from "./frame.ts";
 import { daylight, ROOM, ROW, torchlight, type RGB } from "./light.ts";
-import { ROOM_F, SHADOW_F, SHOW_F, STRAND_F, STRAND_V, THIN_F } from "./shaders.ts";
+import { ALONE_F, ROOM_F, SHADOW_F, SHOW_F, STRAND_F, STRAND_V, THIN_F } from "./shaders.ts";
 /** Everything that decides one picture. `lens` is half the height of the view at a distance of 1. */
 export type Pose = { eye: V3; to: V3; lens: number; lamp: V3; /** 0 is day, 1 is only the lamp. */ night: number; /** How many lines are on, 0 to 1. */ wound: number; /** How wide the eye's pupil is, in millimetres. */ pupil: number; /** How far below the middle of the view the ball sits, as a share of the height. */ drop: number; /** The spot to light up a little, or -1. */ here: number };
-const HOOP = { out: 15 }, PIN = .7, SHADE = 2048, PLASTER = 1024, BULB = 1.6, SKY: RGB = [15.5, 16.2, 17.4], LAMP: RGB = [1, .8, .56], POWER = 2.5e7;
+const HOOP = { out: HOOPS_OUT }, PIN = .7, SHADE = 2048, PLASTER = 1024, BULB = 1.6, SKY: RGB = [15.5, 16.2, 17.4], LAMP: RGB = [1, .8, .56], POWER = 2.5e7;
 const len = (a: V3) => Math.hypot(...a), sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 /** Half the thickness of a hoop. Many hoops are made thinner, because some of them cross every face. */
 export const rod = (f: Frame) => f.hoops > 3 ? 3 : 4.5;
@@ -16,7 +16,7 @@ export function threads(path: number[], f: Frame) { const at = nails(f), o = new
 export function metal(f: Frame) {
   const o: number[] = [], R = f.radius + HOOP.out, N = 144; for (let h = 0; h < f.hoops; h++) { const t = hoopTurn(f, h), at = (i: number): V3 => { const a = 2 * Math.PI * i / N, r = R * Math.sin(a); return [r * Math.sin(t), R * Math.cos(a), r * Math.cos(t)]; }; for (let i = 0; i < N; i++) o.push(...at(i), ...at(i + 1), rod(f), 2); }
   for (const p of nails(f)) { const k = R / f.radius, j = (f.radius - 3) / f.radius; o.push(p[0] * k, p[1] * k, p[2] * k, p[0] * j, p[1] * j, p[2] * j, PIN, 3); }
-  o.push(0, R + 22, 0, 0, ROOM.ceiling + 400, 0, .9, 4, 0, R - 6, 0, 0, R + 24, 0, 7, 2, 0, -R - 22, 0, 0, ROOM.floor + 62, 0, .6, 4, 0, -R + 6, 0, 0, -R - 24, 0, 7, 2, 0, ROOM.floor + 27, 0, 0, ROOM.floor + 29, 0, 27, 5); return new Float32Array(o);
+  o.push(0, R - 6, 0, 0, R + 24, 0, 7, 2, 0, -R + 6, 0, 0, -R - 24, 0, 7, 2, /* the last three belong to the room, not to the ball */ 0, R + 22, 0, 0, ROOM.ceiling + 400, 0, .9, 4, 0, -R - 22, 0, 0, ROOM.floor + 62, 0, .6, 4, 0, ROOM.floor + 27, 0, 0, ROOM.floor + 29, 0, 27, 5); return new Float32Array(o);
 }
 type At = (name: string) => WebGLUniformLocation | null;
 export class Drawing {
@@ -24,7 +24,7 @@ export class Drawing {
   private plaster: Sheet; private shade: Sheet; private scene!: Sheet; private glow!: Sheet; private mirror!: Sheet; private day; private lampRow; private w = 0; private h = 0; private frame!: Frame; private shaded = ""; private lit = "";
   constructor(readonly canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { antialias: false, depth: false, stencil: false, alpha: false, powerPreference: "high-performance" }); if (!gl || !gl.getExtension("EXT_color_buffer_float")) throw new Error("No WebGL2"); gl.getExtension("OES_texture_float_linear"); this.gl = gl;
-    for (const [n, v, f, d] of [["strand", STRAND_V, STRAND_F, ""], ["thin", STRAND_V, THIN_F, "#define THIN\n"], ["shadow", STRAND_V, SHADOW_F, ""], ["room", FULL_V, ROOM_F, ""], ["plaster", FULL_V, PLASTER_F, ""], ["show", FULL_V, SHOW_F, ""]] as const) this.progs[n] = program(gl, v, f, d);
+    for (const [n, v, f, d] of [["strand", STRAND_V, STRAND_F, ""], ["thin", STRAND_V, THIN_F, "#define THIN\n"], ["shadow", STRAND_V, SHADOW_F, ""], ["room", FULL_V, ROOM_F, ""], ["plaster", FULL_V, PLASTER_F, ""], ["show", FULL_V, SHOW_F, ""], ["alone", FULL_V, ALONE_F, ""]] as const) this.progs[n] = program(gl, v, f, d);
     this.quad = gl.createVertexArray(); [this.thread, this.threadData] = this.ribbons(); [this.metal_, this.metalData] = this.ribbons(); [this.torch, this.torchData] = this.ribbons(); gl.disable(gl.DEPTH_TEST);
     this.plaster = new Sheet(gl, PLASTER, PLASTER, gl.RGBA8, true, true); this.into(this.plaster); const at = this.use("plaster"); gl.uniform2f(at("size"), PLASTER, PLASTER); this.full(); this.plaster.shrink();
     this.shade = new Sheet(gl, SHADE, SHADE, gl.RGBA16F, true); this.day = this.row(2, daylight(SKY)); this.lampRow = this.row(1, new Float32Array(ROW * 4));
@@ -67,6 +67,14 @@ export class Drawing {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.scene.frame); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.glow.frame); gl.blitFramebuffer(0, 0, w, h, 0, 0, this.glow.w, this.glow.h, gl.COLOR_BUFFER_BIT, gl.LINEAR); this.glow.shrink();
     this.into(null); const s = this.use("show"); this.see(s, [["scene", this.scene.tex], ["glow", this.glow.tex]]); gl.uniform2f(s("size"), w, h); gl.uniform1f(s("night"), o.night); gl.uniform1f(s("gain"), 1.62 - .5 * o.night); gl.uniform1f(s("seed"), 0); gl.uniform3f(s("white"), .975, 1.085, 1.13); { const a = o.lamp, e = o.eye, v = sub(e, a); gl.uniform1f(s("facing"), Math.max(.06, -(v[0] * a[0] + v[1] * a[1] + v[2] * a[2]) / len(v) / len(a)) ** 2); }
     const d = sub(o.to, o.eye), D = len(d), f = d.map(v => v / D) as V3, l = Math.hypot(f[0], f[2]), q = sub(o.lamp, o.eye), z = q[0] * f[0] + q[1] * f[1] + q[2] * f[2], x = (-f[2] * q[0] + f[0] * q[2]) / l, y = (q[1] - z * f[1]) / l, zoom = h / 2 / o.lens; gl.uniform3f(s("bulb"), w / 2 + x / z * zoom, h / 2 - o.drop * h + y / z * zoom, z > 50 && o.night > 0 ? 9 / z * zoom : 0); this.full();
+  }
+  /** The ball with nothing behind it, `side` pixels square, seen from a spot. `tint` is the light of the place it will be laid over. The ball is `share` of the picture's width. */
+  alone(turn: number, side: number, tint: RGB): { picture: ImageData; share: number } {
+    const gl = this.gl, far = this.frame.away, wide = this.frame.radius + HOOP.out + 26, half = wide / Math.sqrt(far * far - wide * wide), scene = new Sheet(gl, side, side, gl.RGBA16F), out = new Sheet(gl, side, side, gl.RGBA8), o: Pose = { eye: around(turn, far), to: [0, 0, 0], lens: half, lamp: around(0, far), night: 0, wound: 1, pupil: 0, drop: 0, here: -1 };
+    this.into(scene); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const light: [string, WebGLTexture][] = [["day", this.day], ["lampSettled", this.lampRow]], set = (name: string, h: number) => { const at = this.look(name, o, o.eye, o.to, half, side, side); this.see(at, light); gl.uniform1f(at("half_"), h); }, metal = this.counts[1]! - 3;
+    set("strand", 1); this.put(this.metal_, metal); set(side / 2 / half / far * this.frame.threadMm / 2 > .45 ? "strand" : "thin", 0); this.put(this.thread, this.counts[0]!); set("strand", -1); this.put(this.metal_, metal); gl.disable(gl.BLEND);
+    this.into(out); const s = this.use("alone"); this.see(s, [["scene", scene.tex]]); gl.uniform3f(s("tint"), ...tint); this.full(); const px = new Uint8ClampedArray(side * side * 4), row = side * 4; gl.readPixels(0, 0, side, side, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null); scene.free(); out.free();
+    const keep = new Uint8ClampedArray(row); for (let y = 0; y < side >> 1; y++) { const a = y * row, b = (side - 1 - y) * row; keep.set(px.subarray(a, a + row)); px.copyWithin(a, b, b + row); px.set(keep, b); } return { picture: new ImageData(px, side, side), share: (this.frame.radius + HOOP.out) / wide };
   }
   close() { this.gl.getExtension("WEBGL_lose_context")?.loseContext(); this.canvas.width = this.canvas.height = 0; }
 }

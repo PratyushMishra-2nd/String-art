@@ -22,6 +22,9 @@ html, body { height: 100%; overflow: hidden; background: #2a1712; color: var(--f
 /* while the room's canvas is lent to a film, it shows the film */
 .filming #room { pointer-events: none; } .filming #room canvas { object-fit: contain; background: #d9ccc4; } .filming #back { visibility: hidden; }
 
+/* your own room */
+#home { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; background: #2a1712; } #home:active { cursor: grabbing; } .athome #map, .athome #back { display: none; }
+
 /* the room from above */
 #map { position: fixed; right: clamp(16px, 2.6vw, 60px); bottom: clamp(14px, 3vh, 44px); width: clamp(160px, 14vw, 250px); aspect-ratio: 1; filter: drop-shadow(0 5px 12px rgb(50 8 3 / .42)); opacity: 0; transition: opacity 1s var(--out); } .ready #map { opacity: 1; } #map > svg { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
 #map .floor { fill: #7d2318; } #map .line { fill: none; stroke: var(--flour); stroke-width: 1.8; stroke-linejoin: round; } #map .hoop { stroke: #e3b985; stroke-width: 2.2; stroke-linecap: round; } #map .you circle { fill: var(--flour); } #map .view { fill: var(--flour); opacity: .26; } #map .lamp circle { fill: #ffd98a; } #map .lamp .view { fill: #ffd98a; opacity: .5; }

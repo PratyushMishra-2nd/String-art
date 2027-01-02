@@ -6,6 +6,7 @@ import { stop as unwind, wind } from "./index.ts";
 import { unwrap, wrap as packed } from "./link.ts";
 import { RoomMap } from "./map.ts";
 import { find, type Found } from "./people.ts";
+import { Home } from "./room.ts";
 import { canFilm, film, picture, type Stand } from "./share.ts";
 import { canSend, named, save, send } from "../give.ts";
 import first from "./first.json";
@@ -32,7 +33,7 @@ function offer(list: (Way | Node | null)[]) { ways.replaceChildren(...list.filte
 /** The usual choices, for where you are now. Each keeps its place, so the next press is never a surprise. */
 function usual() {
   menu = false; if (busy) return offer([]); const dark = goal.night > .5;
-  offer([[dark ? "Move the lamp" : "Walk me to the next face", next, "main"], [dark ? "Turn on the lights" : "Turn off the lights", () => lights(!dark)], hung.people < 2 || hung.gift || (hung.grown && hung.mine) ? null : hung.frame.spots ? [hung.grown ? "Back to the first three" : "Spread them round the ball", () => rewind(false)] : ["Turn one into another", () => rewind(true)], hung.mine || hung.gift || hung.grown ? null : ["Watch a girl grow up", () => { day(); hang(LIFE); unveil(); }], [hung.mine ? "Use other photos" : "Use my photos", choose], ["Share it", share]]);
+  offer([[dark ? "Move the lamp" : "Walk me to the next face", next, "main"], [dark ? "Turn on the lights" : "Turn off the lights", () => lights(!dark)], hung.people < 2 || hung.gift || (hung.grown && hung.mine) ? null : hung.frame.spots ? [hung.grown ? "Back to the first three" : "Spread them round the ball", () => rewind(false)] : ["Turn one into another", () => rewind(true)], hung.mine || hung.gift || hung.grown ? null : ["Watch a girl grow up", () => { day(); hang(LIFE); unveil(); }], [hung.mine ? "Use other photos" : "Use my photos", choose], ["Take it home", share]]);
 }
 
 // ---- where things are ----
@@ -176,9 +177,20 @@ async function use(files: File[]) {
 const line = document.createElement("input"); line.type = "text"; line.maxLength = 60; line.placeholder = "For Amma"; line.setAttribute("aria-label", "A few words to go with it"); line.oninput = () => { hung.note = line.value.trim(); };
 const spoken = () => hung.note || (hung.grown ? "A whole life\nin one thread." : hung.people > 1 ? `One thread.\n${capital(NUMBER[hung.people]!)} people.` : "One thread.\nOne face.");
 function share() {
-  day(); menu = true; say("Who would love\nto see this?"); tip("Write a few words to go with it, if you like."); line.value = hung.note;
-  offer([line, canFilm() ? ["Film the walk", () => void shoot(), "main"] : null, ["Save a picture", () => void still_()], ["Copy a link", () => void copy()], ["Back", () => { say(""); tip(""); here = -1; usual(); wake(); }]]); wake();
+  day(); menu = true; say("Take it home."); tip("Write a few words to go with it, if you like."); line.value = hung.note;
+  offer([line, canFilm() ? ["Film the walk", () => void shoot(), "main"] : null, ["Save a picture", () => void still_()], ["Copy a link", () => void copy()], ["See it in my room", () => { wall.value = ""; wall.click(); }], ["Back", () => { say(""); tip(""); here = -1; usual(); wake(); }]]); wake();
 }
+// ---- your own room ----
+const wall = $<HTMLInputElement>("#wall"), paper = $<HTMLCanvasElement>("#home"); let home: Home | null = null, closeUp = false;
+wall.onchange = () => { const f = wall.files?.[0]; if (f) void enter(f); };
+async function enter(f: File) {
+  stop(); menu = true; home ??= new Home(paper, () => drawing, () => hung.frame, () => {}); try { await home.open(f); } catch { return tip("That could not be opened. Try a JPG or PNG."); }
+  filming = true; cancelAnimationFrame(queued); queued = 0; closeUp = root.classList.contains("dark"); paper.hidden = false; root.classList.add("athome", "dark"); ruler();
+}
+function ruler() { home!.measure(); say("How big\nis your room?"); tip("Pull the two dots to the top and the bottom of a door. Most doors are about 2 metres, so the ball gets its real size."); offer([["That is the door", () => { home!.measured(); hangUp(); }, "main"], ["There is no door", () => { home!.measuring = false; home!.grow(1); hangUp("Roll the mouse wheel, or press Bigger and Smaller, until it looks right.", true); }], ["Back", leave]]); }
+function hangUp(t = `It is ${home!.wide} cm across. Drag the ball to move it, and the glowing dot to move the light.`, sizes = false) { say("In your room."); tip(t); offer([["Turn it to the next face", () => home!.next(), "main"], ...(sizes ? [["Bigger", () => home!.grow(1.12)], ["Smaller", () => home!.grow(1 / 1.12)]] as Way[] : []), ["Save a picture", () => void home!.picture().then(b => { const f = named(b, title()); if (canSend(f)) void send(f).catch(e => tip(e.message)); else { save(f); tip("The picture is in your downloads."); } })], ["Measure again", ruler], ["Use another photo", () => { wall.value = ""; wall.click(); }], ["Back", leave]]); }
+function leave() { paper.hidden = true; filming = false; root.classList.remove("athome"); root.classList.toggle("dark", closeUp); last = 0; share(); }
+
 const scene = () => ({ drawing, frame: hung.frame, people: hung.people, words: spoken(), view: (s: Stand, tall: number) => pose(s, tall, 0) }), title = () => (hung.note || "one-thread").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "one-thread";
 /** The room stands still while a picture or film is made with its canvas. */
 async function borrow<T>(job: () => Promise<T>) { stop(); filming = true; cancelAnimationFrame(queued); queued = 0; map.busy = true; root.classList.add("filming"); try { return await job(); } finally { filming = false; map.busy = false; root.classList.remove("filming"); last = 0; fit(1); wake(); } }

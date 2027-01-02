@@ -11,6 +11,8 @@ export type Frame = {
   /** Everyone's eyes are put in the same place, so that one face turns into the next. */ eyes?: boolean;
 };
 const DEG = Math.PI / 180;
+/** How far the rod of a hoop lies outside the thread, in millimetres. */
+export const HOOPS_OUT = 15;
 export const MOST_PEOPLE = 6;
 /** Two hoops for one or two people, and one more for each person after that. Five and six need more nails to stay clear. */
 export const frameFor = (people: number): Frame => { const hoops = Math.max(2, Math.min(MOST_PEOPLE, people)); return { hoops, each: [320, 240, 180, 240, 200][hoops - 2]!, radius: 360, threadMm: .12, away: 2000 }; };

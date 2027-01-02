@@ -1,0 +1,52 @@
+// Hangs the ball in a photo of your own room, at its real size, with its shadow on your wall. The photo never leaves this device.
+import type { Drawing } from "./draw.ts";
+import { HOOPS_OUT, spotsOf, spotTurn, type Frame } from "./frame.ts";
+import type { RGB } from "./light.ts";
+type Dot = { x: number; y: number };
+/** A door, which everyone has and nearly everywhere is about this tall, in millimetres. */
+const DOOR = 2000, FLOUR = "#fff8f0", MOST = 2400;
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
+export class Home {
+  private ctx: CanvasRenderingContext2D; private photo!: HTMLCanvasElement; private at!: Dot; private hook = 0; private light!: Dot; private ends!: [Dot, Dot]; private px = 0; private turn = 0; private held: Dot | "ball" | "hook" | "turn" | null = null; private ball: HTMLCanvasElement | null = null; private share = 1; private queued = 0; private last = { x: 0, y: 0 }; private going: { t0: number; from: number; to: number } | null = null; private box = { x: 0, y: 0, k: 1 };
+  /** True while the two dots for the door are shown. */ measuring = false;
+  constructor(readonly canvas: HTMLCanvasElement, private drawing: () => Drawing, private frame: () => Frame, private told: () => void) {
+    this.ctx = canvas.getContext("2d")!; const spot = (e: PointerEvent): Dot => ({ x: (e.clientX - this.box.x) / this.box.k, y: (e.clientY - this.box.y) / this.box.k });
+    canvas.addEventListener("pointerdown", e => { const p = spot(e), near = (d: Dot) => Math.hypot(d.x - p.x, d.y - p.y) * this.box.k < 30; canvas.setPointerCapture(e.pointerId); this.last = p; this.going = null; this.held = this.measuring ? this.ends.find(near) ?? null : near(this.light) ? this.light : near({ x: this.at.x, y: this.hook }) ? "hook" : Math.hypot(p.x - this.at.x, p.y - this.at.y) < this.px / 2 ? "ball" : "turn"; });
+    canvas.addEventListener("pointermove", e => {
+      const h = this.held; if (!h) return; const p = spot(e), dx = p.x - this.last.x, dy = p.y - this.last.y; this.last = p; const keep = (d: Dot) => { d.x = clamp(d.x + dx, 0, this.photo.width); d.y = clamp(d.y + dy, 0, this.photo.height); };
+      if (h === "turn") this.face(this.turn - dx * this.box.k / innerWidth * 2.6); else if (h === "hook") this.hook = clamp(p.y, 0, this.at.y - this.px / 2); else if (h === "ball") { const y = this.at.y; keep(this.at); this.light.x += dx; this.light.y += this.at.y - y; this.hook = Math.min(this.hook, Math.max(0, this.at.y - this.px / 2)); this.ball = null; } else keep(h); this.wake();
+    });
+    for (const k of ["pointerup", "pointercancel"] as const) canvas.addEventListener(k, () => { this.held = null; if (!this.measuring) { const n = this.near(); if (Math.abs(n.off) < .12) this.face(this.turn - n.off); } });
+    canvas.addEventListener("wheel", e => { e.preventDefault(); this.grow(Math.exp(-clamp(e.deltaY, -200, 200) * .0012)); }, { passive: false }); addEventListener("resize", () => this.wake());
+  }
+  get wide() { return Math.round((this.frame().radius + HOOPS_OUT) / 5); } // in centimetres, across
+  async open(file: File) {
+    const im = await createImageBitmap(file, { imageOrientation: "from-image" }), k = Math.min(1, MOST / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const g = c.getContext("2d")!; g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, c.width, c.height); im.close(); this.photo = c;
+    const { width: w, height: h } = c; this.px = Math.min(w, h) * .36; this.at = { x: w * .5, y: h * .42 }; this.hook = 0; this.light = { x: w * .5 - this.px * .8, y: h * .42 - this.px * .62 }; this.ends = [{ x: w * .25, y: h * .25 }, { x: w * .25, y: h * .8 }]; this.turn = spotTurn(this.frame(), 0); this.ball = null; this.wake();
+  }
+  /** The ball gets the size it would have next to the door the dots stand on. */
+  measured() { const [a, b] = this.ends; this.px = clamp(Math.hypot(a.x - b.x, a.y - b.y) / DOOR * this.wide * 10, 40, this.photo.height * 1.5); this.measuring = false; this.ball = null; this.hook = Math.min(this.hook, Math.max(0, this.at.y - this.px / 2)); this.light = { x: this.at.x - this.px * .8, y: this.at.y - this.px * .62 }; this.wake(); }
+  measure() { this.measuring = true; this.wake(); }
+  grow(k: number) { if (this.measuring) return; const was = this.px; this.px = clamp(this.px * k, 40, this.photo.height * 1.5); const q = this.px / was; this.light = { x: this.at.x + (this.light.x - this.at.x) * q, y: this.at.y + (this.light.y - this.at.y) * q }; this.hook = Math.min(this.hook, Math.max(0, this.at.y - this.px / 2)); this.ball = null; this.wake(); }
+  private near() { const f = this.frame(), all = Array.from({ length: spotsOf(f) }, (_, i) => { const d = this.turn - spotTurn(f, i); return { i, off: d - 2 * Math.PI * Math.round(d / 2 / Math.PI) }; }); return all.sort((a, b) => Math.abs(a.off) - Math.abs(b.off))[0]!; }
+  private face(turn: number) { this.turn = turn; this.ball = null; this.wake(); }
+  /** You cannot walk round a photo, so the ball turns instead. */
+  next() { const f = this.frame(), n = this.near(), i = Math.abs(n.off) < .03 ? (n.i + 1) % spotsOf(f) : n.i, d = spotTurn(f, i) - this.turn, to = this.turn + d - 2 * Math.PI * Math.round(d / 2 / Math.PI); if (matchMedia("(prefers-reduced-motion: reduce)").matches) return this.face(to); this.going = { t0: performance.now(), from: this.turn, to }; this.wake(); }
+  private wake() { this.queued ||= requestAnimationFrame(() => { this.queued = 0; if (!this.photo || !this.canvas.isConnected || this.canvas.hidden) return; const g = this.going; if (g) { const k = Math.min(1, (performance.now() - g.t0) / 3200); this.turn = g.from + (g.to - g.from) * ease(k); this.ball = null; if (k === 1) this.going = null; } this.show(); if (this.going) this.wake(); }); }
+  /** How light the photo is where the ball hangs, and of what colour: thread and brass take on the light of the place. */
+  private tint(): RGB { const r = this.px * .7, c = document.createElement("canvas"); c.width = c.height = 8; const g = c.getContext("2d", { willReadFrequently: true })!; g.drawImage(this.photo, this.at.x - r, this.at.y - r, 2 * r, 2 * r, 0, 0, 8, 8); const d = g.getImageData(0, 0, 8, 8).data, s = [0, 0, 0]; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { n++; for (let j = 0; j < 3; j++) s[j]! += (d[i + j]! / 255) ** 2.2; } const m = s.map(v => v / Math.max(1, n)), all = (m[0]! + m[1]! + m[2]!) / 3 || .3, power = clamp(all / .42, .16, 1); return m.map(v => power * (.45 + .55 * v / all)) as RGB; }
+  private paint(g: CanvasRenderingContext2D, k: number) {
+    const { at, px, photo, light } = this, side = Math.round(clamp(px * k / this.share * 1.02, 64, 1400)); g.imageSmoothingQuality = "high"; g.drawImage(photo, 0, 0, photo.width * k, photo.height * k);
+    if (!this.ball || Math.abs(this.ball.width - side) > 2) { const a = this.drawing().alone(this.turn, side, this.tint()); this.ball = document.createElement("canvas"); this.ball.width = this.ball.height = side; this.ball.getContext("2d")!.putImageData(a.picture, 0, 0); this.share = a.share; }
+    const S = px / this.share * k, x = at.x * k, y = at.y * k, dx = (at.x - light.x) * k, dy = (at.y - light.y) * k, far = Math.hypot(dx, dy) || 1, M = 200, blur = 3 + 4 * Math.min(1, far / px / k), c = document.createElement("canvas"); c.width = c.height = M; const q = c.getContext("2d")!; q.imageSmoothingQuality = "high";
+    if (typeof q.filter === "string") { q.filter = `blur(${blur}px)`; q.drawImage(this.ball, 20, 20, M - 40, M - 40); q.filter = "none"; } else { const t = document.createElement("canvas"); t.width = t.height = 40; const z = t.getContext("2d")!; z.drawImage(this.ball, 4, 4, 32, 32); q.drawImage(t, 0, 0, M, M); } q.globalCompositeOperation = "source-in"; q.fillStyle = "#1c1210"; q.fillRect(0, 0, M, M);
+    g.save(); g.beginPath(); g.rect(0, 0, photo.width * k, photo.height * k); g.clip(); const B = S * 1.07 * M / (M - 40); g.globalAlpha = .36; g.globalCompositeOperation = "multiply"; g.drawImage(c, x - B / 2 + dx * .42, y - B / 2 + dy * .42, B, B); g.globalCompositeOperation = "source-over"; g.globalAlpha = .8; g.strokeStyle = "#3a322e"; g.lineWidth = Math.max(.8, px * k * .0022); g.beginPath(); g.moveTo(x, y - px * k / 2); g.lineTo(x, this.hook * k); g.stroke(); g.globalAlpha = 1; g.drawImage(this.ball, x - S / 2, y - S / 2, S, S); g.restore();
+  }
+  private show() {
+    const c = this.canvas, d = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight, small = W <= 760, area = small ? { x: 0, y: 190, w: W, h: Math.max(200, H - 190 - 330) } : { x: Math.round(W * .32), y: 0, w: W - Math.round(W * .32) - 24, h: H }, k = Math.min(area.w / this.photo.width, area.h / this.photo.height), x = area.x + (area.w - this.photo.width * k) / 2, y = area.y + (area.h - this.photo.height * k) / 2; if (c.width !== W * d || c.height !== H * d) { c.width = W * d; c.height = H * d; } this.box = { x, y, k }; const g = this.ctx;
+    g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(1, 0, 0, 1, x * d, y * d); this.paint(g, k * d); g.setTransform(d, 0, 0, d, x * d, y * d); const dot = (p: Dot, r: number, fill: string) => { g.beginPath(); g.arc(p.x * k, p.y * k, r, 0, 7); g.fillStyle = fill; g.fill(); g.lineWidth = 2; g.strokeStyle = "#6b1c12"; g.stroke(); };
+    if (this.measuring) { const [a, b] = this.ends; for (const [w, s] of [[6, "#6b1c12"], [3, FLOUR]] as const) { g.lineWidth = w; g.strokeStyle = s; g.beginPath(); g.moveTo(a.x * k, a.y * k); g.lineTo(b.x * k, b.y * k); g.stroke(); } dot(a, 11, FLOUR); dot(b, 11, FLOUR); } else { const l = this.light, q = g.createRadialGradient(l.x * k, l.y * k, 2, l.x * k, l.y * k, 30); q.addColorStop(0, "rgb(255 236 180 / .95)"); q.addColorStop(.3, "rgb(255 217 138 / .5)"); q.addColorStop(1, "rgb(255 217 138 / 0)"); g.fillStyle = q; g.beginPath(); g.arc(l.x * k, l.y * k, 30, 0, 7); g.fill(); dot(l, 7, "#ffe9b0"); dot({ x: this.at.x, y: this.hook }, 7, FLOUR); } this.told();
+  }
+  /** The photo with the ball in it, as sharp as the photo is. */
+  picture(): Promise<Blob> { const c = document.createElement("canvas"); c.width = this.photo.width; c.height = this.photo.height; this.ball = null; this.paint(c.getContext("2d")!, 1); this.ball = null; this.wake(); return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("The picture could not be made.")), "image/jpeg", .93)); }
+}

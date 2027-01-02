@@ -147,6 +147,10 @@ void main() {
   o = vec4(c, 1.);
 }`.replace("const vec3 CLAY", "const vec3 STOOL_ = vec3(2860., FLOOR, 130.); const vec3 CLAY");
 /** The bulb in its holder, as light: a tiny hot spot and the glow the eye adds. */
+/** The ball by itself, to lay over a photo. Paint programs mix light the eye's way, not the sun's, so the see-through part is bent to match. */
+export const ALONE_F = `#version 300 es
+precision highp float; uniform sampler2D scene; uniform vec3 tint; out vec4 o;
+void main() { vec4 s = texelFetch(scene, ivec2(gl_FragCoord.xy), 0); vec3 c = s.rgb / max(s.a, 1e-4) * tint, hi = max(c - .7, 0.); c = min(c, .7) + hi / (1. + hi * 2.9); o = vec4(pow(max(c, 0.), vec3(1. / 2.2)), 1. - pow(1. - min(s.a, 1.), 1. / 2.2)); }`;
 export const SHOW_F = `#version 300 es
 precision highp float; uniform sampler2D scene, glow; uniform vec2 size; uniform vec3 bulb; uniform float night, gain, seed, facing; uniform vec3 white; out vec4 o;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
