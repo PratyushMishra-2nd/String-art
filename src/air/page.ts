@@ -30,7 +30,7 @@ function offer(list: (Way | Node | null)[]) { ways.replaceChildren(...list.filte
 /** The usual choices, for where you are now. */
 function usual() {
   if (busy) return offer([]); const dark = goal.night > .5, all = seen.size >= spotsOf(hung.frame);
-  offer([[dark ? "Move the lamp to the next face" : "Walk me to the next face", next, all && !hung.mine ? undefined : "main"], [dark ? "Turn on the lights" : "Turn off the lights", () => lights(!dark)], hung.people < 2 ? null : hung.frame.spots ? ["Spread them round the ball", () => rewind(false)] : ["Turn one into another", () => rewind(true)], [hung.mine ? "Use other photos" : "Use my photos", choose, all && !hung.mine ? "main" : undefined]]);
+  offer([[dark ? "Move the lamp" : "Walk me to the next face", next, all && !hung.mine ? undefined : "main"], [dark ? "Turn on the lights" : "Turn off the lights", () => lights(!dark)], hung.people < 2 ? null : hung.frame.spots ? ["Spread them round the ball", () => rewind(false)] : ["Turn one into another", () => rewind(true)], [hung.mine ? "Use other photos" : "Use my photos", choose, all && !hung.mine ? "main" : undefined]]);
 }
 
 // ---- where things are ----
