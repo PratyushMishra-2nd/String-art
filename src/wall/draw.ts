@@ -55,7 +55,7 @@ export class Drawing {
 }
 
 /** A picture kept on the graphics card. */
-class Sheet {
+export class Sheet {
   readonly tex: WebGLTexture; readonly frame: WebGLFramebuffer;
   constructor(private gl: WebGL2RenderingContext, readonly w: number, readonly h: number, format: number, small = false, repeat = false) {
     this.tex = gl.createTexture(); this.frame = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texStorage2D(gl.TEXTURE_2D, small ? Math.floor(Math.log2(w)) + 1 : 1, format, w, h); const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
@@ -65,7 +65,7 @@ class Sheet {
   shrink() { this.gl.bindTexture(this.gl.TEXTURE_2D, this.tex); this.gl.generateMipmap(this.gl.TEXTURE_2D); }
   free() { this.gl.deleteTexture(this.tex); this.gl.deleteFramebuffer(this.frame); }
 }
-function program(gl: WebGL2RenderingContext, v: string, f: string, defines: string) {
+export function program(gl: WebGL2RenderingContext, v: string, f: string, defines: string) {
   const p = gl.createProgram(), parts = ([[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]] as const).map(([type, text]) => { const s = gl.createShader(type)!; gl.shaderSource(s, text.replace("\n", `\n${defines}`)); gl.compileShader(s); gl.attachShader(p, s); return s; }); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`Shader: ${parts.map(s => gl.getShaderInfoLog(s)).join("")}${gl.getProgramInfoLog(p)}`); parts.forEach(s => gl.deleteShader(s)); const seen = new Map<string, WebGLUniformLocation | null>(); return { p, at: (n: string) => { if (!seen.has(n)) seen.set(n, gl.getUniformLocation(p, n)); return seen.get(n)!; } };
 }
