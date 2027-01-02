@@ -86,7 +86,7 @@ async function home(first = false) {
   if (!first) { step("home"); const w = { ground: "light" as const, nails: circle(opening.nails), threadMm: .2 }; screen("One thread. Someone you love.", h("div", { class: "ways" }, loop("Choose a photo", pick), loop("Use my camera", camera, true)), note("Your photo stays on this device.")); void put({ path: opening.path } as Plan, w, true); }
   else { $("photo").onclick = pick; $("camera").onclick = camera; }
   const mine = shownAt, [last] = await savedBuilds().catch(() => []); if (mine !== shownAt) return;
-  const row = h("div", { class: "row" }, last ? text(`Carry on with ${last.name || "your build"}`, () => make({ saved: last })) : null, text("I have a saved build", () => last ? builds() : restore())); panel.append(row); see.observe(row); lead();
+  const row = h("div", { class: "row" }, last ? text(`Carry on with ${last.name || "your build"}`, () => make({ saved: last })) : null, text("I have a saved build", () => last ? builds() : restore()), roomy.matches && canDraw() ? text("See thread hang in the air", () => { location.href = "./air.html"; }) : null); panel.append(row); see.observe(row); lead();
 }
 const face = (s: Saved) => { const c = h("canvas", { "aria-hidden": "true" }); winderFor(s.plan, s.wish, c, 128).to(1e9); return c; };
 /** Every build on this device. The ones with thread on them come first. */
