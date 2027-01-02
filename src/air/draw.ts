@@ -1,7 +1,7 @@
 // Draws the sculpture in its room with WebGL2. It draws when it is told to and never by itself.
 import { program, Sheet } from "../wall/draw.ts";
 import { FULL_V, PLASTER_F } from "../wall/shaders.ts";
-import { around, hoopTurn, nails, spotTurn, type Frame, type V3 } from "./frame.ts";
+import { around, hoopTurn, nails, spotsOf, spotTurn, type Frame, type V3 } from "./frame.ts";
 import { daylight, ROOM, ROW, torchlight, type RGB } from "./light.ts";
 import { ROOM_F, SHADOW_F, SHOW_F, STRAND_F, STRAND_V, THIN_F } from "./shaders.ts";
 /** Everything that decides one picture. `lens` is half the height of the view at a distance of 1. */
@@ -60,7 +60,7 @@ export class Drawing {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     this.into(this.mirror); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); strands(0, 1, this.mirror.w, this.mirror.h); this.mirror.shrink(); gl.disable(gl.BLEND);
     this.into(this.scene); const at = this.look("room", o, o.eye, o.to, o.lens, w, h, o.drop); this.see(at, [...light, ["shade", this.shade.tex], ["plaster", this.plaster.tex], ["mirror", this.mirror.tex]]);
-    gl.uniform1i(at("spotCount"), this.frame.hoops); gl.uniform4fv(at("spots[0]"), new Float32Array(16).map((_, i) => { const k = i >> 2, p = around(spotTurn(this.frame, k), this.frame.away); return [p[0], p[2], 0, k === o.here ? 1 : 0][i & 3]!; })); this.full();
+    gl.uniform1i(at("spotCount"), spotsOf(this.frame)); gl.uniform4fv(at("spots[0]"), new Float32Array(16).map((_, i) => { const k = i >> 2, p = around(spotTurn(this.frame, k), this.frame.away); return [p[0], p[2], 0, k === o.here ? 1 : 0][i & 3]!; })); this.full();
     gl.enable(gl.BLEND); strands(1, 0, w, h); gl.disable(gl.BLEND);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.scene.frame); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.glow.frame); gl.blitFramebuffer(0, 0, w, h, 0, 0, this.glow.w, this.glow.h, gl.COLOR_BUFFER_BIT, gl.LINEAR); this.glow.shrink();
     this.into(null); const s = this.use("show"); this.see(s, [["scene", this.scene.tex], ["glow", this.glow.tex]]); gl.uniform2f(s("size"), w, h); gl.uniform1f(s("night"), o.night); gl.uniform1f(s("gain"), 1.62 - .5 * o.night); gl.uniform1f(s("seed"), 0); gl.uniform3f(s("white"), .975, 1.085, 1.13); { const a = o.lamp, e = o.eye, v = sub(e, a); gl.uniform1f(s("facing"), Math.max(.06, -(v[0] * a[0] + v[1] * a[1] + v[2] * a[2]) / len(v) / len(a)) ** 2); }

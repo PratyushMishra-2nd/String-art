@@ -7,16 +7,19 @@ export type Frame = {
   /** From the middle of the ball to the thread on a nail. */ radius: number;
   threadMm: number;
   /** From the middle of the ball to the eye at a magic spot. */ away: number;
-  /** Radians between two spots that are one step apart, so one face turns into the other as you pass. Two hoops only. */ step?: number;
+  /** Where the magic spots and the hoops are, in radians round the ball, when they are not evenly spread. */ spots?: number[]; turns?: number[];
 };
+const DEG = Math.PI / 180;
 export const MOST_PEOPLE = 4, NAILS = 720;
 /** Two hoops for one or two people, and one more for each person after that. */
-export const frameFor = (people: number): Frame => { const hoops = Math.max(2, Math.min(MOST_PEOPLE, people)); return { hoops, each: hoops === 2 ? 320 : NAILS / hoops, radius: 360, threadMm: .18, away: 2000 }; };
+export const frameFor = (people: number): Frame => { const hoops = Math.max(2, Math.min(MOST_PEOPLE, people)); return { hoops, each: hoops === 2 ? 320 : NAILS / hoops, radius: 360, threadMm: .12, away: 2000 }; };
 /** Two people one step apart, about 90 cm on the floor. */
-export const stepFrame = (): Frame => ({ ...frameFor(2), step: 25 * Math.PI / 180 });
+export const stepFrame = (): Frame => ({ ...frameFor(2), spots: [0, 25 * DEG], turns: [-37.5 * DEG, 62.5 * DEG] }); // the hoops stand wide on both sides of the walk
+/** How many magic spots there are, and whether they are close enough for one face to turn into the next. */
+export const spotsOf = (f: Frame) => f.spots?.length ?? f.hoops, aligned = (f: Frame) => !!f.spots;
 /** Which way each magic spot lies from the ball, in radians. Spots are halfway between hoops, so no hoop is ever in front of a face. */
-export const spotTurn = (f: Frame, i: number) => i * (f.step ?? Math.PI / f.hoops);
-export const hoopTurn = (f: Frame, i: number) => f.step ? f.step / 2 + (i - .5) * 100 * Math.PI / 180 : (i + .5) * Math.PI / f.hoops; // for one step apart, the hoops stand wide on both sides of the walk
+export const spotTurn = (f: Frame, i: number) => f.spots?.[i] ?? i * Math.PI / f.hoops;
+export const hoopTurn = (f: Frame, i: number) => f.turns?.[i] ?? (i + .5) * Math.PI / f.hoops;
 export const around = (turn: number, away: number, y = 0): V3 => [Math.sin(turn) * away, y, Math.cos(turn) * away];
 /** Every nail, hoop after hoop, clockwise from the top. Each hoop starts a little later than the last, so nails do not meet where hoops cross. */
 export function nails(f: Frame): V3[] {

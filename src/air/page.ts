@@ -1,8 +1,8 @@
 // The sculpture's room: you walk round a tangle until you stand in the right place.
-import { cropOf, frame as portraitOf, headOf, readPhoto, warm } from "../photo/index.ts";
-import type { Portrait } from "../engine/contract.ts";
+import { cropOf, frame as portraitOf, headOf, readPhoto, warm, type Found } from "../photo/index.ts";
+import type { Person } from "./ask.ts";
 import { Drawing, type Pose } from "./draw.ts";
-import { around, frameFor, spotTurn, stepFrame, type Frame, type V3 } from "./frame.ts";
+import { around, frameFor, spotTurn, spotsOf, stepFrame, type Frame, type V3 } from "./frame.ts";
 import { wind } from "./index.ts";
 import first from "./first.json";
 import pair from "./step.json";
@@ -21,7 +21,7 @@ let saying = 0; function say(t: string, ms = 0) { clearTimeout(saying); words.cl
 const tip = (t: string) => { if (t) hint.textContent = t; hint.classList.toggle("on", !!t); };
 
 // ---- where things are ----
-const spots = () => Array.from({ length: frame.hoops }, (_, i) => spotTurn(frame, i)), wrap = (a: number) => a - TURN * Math.round(a / TURN);
+const spots = () => Array.from({ length: spotsOf(frame) }, (_, i) => spotTurn(frame, i)), wrap = (a: number) => a - TURN * Math.round(a / TURN);
 /** The spot you are nearest to, and how far off it you are, in radians. Going once round brings you back to the same one. */
 const nearest = (turn: number) => spots().map((s, i) => ({ i, off: wrap(turn - s) })).sort((a, b) => Math.abs(a.off) - Math.abs(b.off))[0]!;
 function pose(s: Stand): Pose {
@@ -53,23 +53,23 @@ let here = -1, dark = false;
 function arrive() {
   if (dark !== at.night > .5) return; const n = nearest(dark ? at.torch : at.turn), on = Math.abs(n.off) < .35 * DEG && (dark ? at.night > .9 : at.night < .1 && Math.abs(at.away - frame.away) < 30 && Math.abs(at.high) < 25) && at.wound === 1 && !busy ? n.i : -1; if (on === here) return; const was = here; here = on;
   if (on < 0) { if (was >= 0) say(""); return; }
-  seen.add(on); if (frame.step) { say(dark ? on ? "And now\nsomeone else." : "The same thread,\ndrawn by light." : on ? "And they turn into\nsomeone else." : "Now take one\nslow step."); return dark ? undefined : tip("Drag slowly. One face turns into the other."); }
+  seen.add(on); if (frame.spots) { say(dark ? on ? "And now\nsomeone else." : "The same thread,\ndrawn by light." : on ? "And they turn into\nsomeone else." : "Now take one\nslow step."); return dark ? undefined : tip("Drag slowly. One face turns into the other."); }
   const left = people - [...seen].filter(i => i < people).length, heart = on >= people;
   if (dark) return say(heart ? "Its shadow is a heart." : left ? "The same thread,\ndrawn by light." : "One lamp.\nEveryone you love.");
   say(heart ? "And from the side,\na heart." : seen.size === 1 ? "Until you stand\nright here." : left ? "Someone else.\nIn the same thread." : people > 1 ? `One thread.\n${NUMBER[people]!.replace(/^./, c => c.toUpperCase())} people.` : "There you are.");
-  tip(seen.size >= frame.hoops ? "" : seen.size > 1 ? "Keep walking. There is one more." : people > 1 ? "Drag to walk round it. Someone else is in there." : "Drag to walk round it. Something else is in there.");
+  tip(seen.size >= spotsOf(frame) ? "" : seen.size > 1 ? "Keep walking. There is one more." : people > 1 ? "Drag to walk round it. Someone else is in there." : "Drag to walk round it. Something else is in there.");
 }
 
 // ---- walking ----
 /** Walks to a spot: back from the ball, round it, and up to the footprints. The last stretch is slow, because that is where it happens. */
 function walkTo(turn: number, ms: number, done?: () => void) {
-  if (frame.step && Math.abs(turn - at.turn) < .6) { walk = { t0: 0, ms: 5200, from: at, done, step: (k, a) => ({ ...a, turn: mix(a.turn, turn, ease(k)), away: mix(a.away, frame.away, ease(Math.min(1, k * 2))), high: mix(a.high, 0, ease(Math.min(1, k * 2))) }) }; return wake(); } // one slow step to the side, no nearer and no further
+  if (frame.spots && Math.abs(turn - at.turn) < .6) { walk = { t0: 0, ms: 5200, from: at, done, step: (k, a) => ({ ...a, turn: mix(a.turn, turn, ease(k)), away: mix(a.away, frame.away, ease(Math.min(1, k * 2))), high: mix(a.high, 0, ease(Math.min(1, k * 2))) }) }; return wake(); } // one slow step to the side, no nearer and no further
   const from = at, d = turn - from.turn, out = Math.max(from.away, Math.min(2850, 2000 + 900 * Math.min(1, Math.abs(d) / 1)));
   walk = { t0: 0, ms, from, done, step: (k, a) => { const r = k < .3 ? mix(a.away, out, ease(k / .3)) : mix(out, frame.away, ease(clamp((k - .3) / .4, 0, 1))); return { ...a, turn: a.turn + d * ease(k ** .9), away: r, high: mix(a.high, 0, ease(k)) }; } }; wake();
 }
 function next() { // the next one on the way round, to the right
-  tip(""); if (goal.night > .5) { const n = nearest(goal.torch), i = Math.abs(n.off) < 2 * DEG ? (n.i + 1) % frame.hoops : n.i, to = goal.torch + wrap(spotTurn(frame, i) - goal.torch), from = at; walk = { t0: 0, ms: 3600, from, step: (k, b) => ({ ...b, torch: mix(b.torch, to, ease(k)), night: 1 }) }; return wake(); }
-  const n = nearest(at.turn), on = Math.abs(n.off) < 2 * DEG, i = on ? (n.i + 1) % frame.hoops : n.i, t = spotTurn(frame, i); walkTo(at.turn + wrap(t - at.turn), 2600 + 2000 * Math.min(1.6, Math.abs(wrap(t - at.turn))));
+  tip(""); if (goal.night > .5) { const n = nearest(goal.torch), i = Math.abs(n.off) < 2 * DEG ? (n.i + 1) % spotsOf(frame) : n.i, to = goal.torch + wrap(spotTurn(frame, i) - goal.torch), from = at; walk = { t0: 0, ms: 3600, from, step: (k, b) => ({ ...b, torch: mix(b.torch, to, ease(k)), night: 1 }) }; return wake(); }
+  const n = nearest(at.turn), on = Math.abs(n.off) < 2 * DEG, i = on ? (n.i + 1) % spotsOf(frame) : n.i, t = spotTurn(frame, i); walkTo(at.turn + wrap(t - at.turn), 2600 + 2000 * Math.min(1.6, Math.abs(wrap(t - at.turn))));
 }
 function lights(off: boolean) {
   walk = null; tip(""); say(""); dark = off; darkB.textContent = off ? "Turn on the lights" : "Turn off the lights"; root.classList.toggle("dark", off); nextB.textContent = off ? "Move the lamp to the next face" : "Walk me to the next face"; here = -1;
@@ -97,16 +97,17 @@ file.onchange = () => { if (file.files?.length) void use([...file.files]); };
 // ---- your own people ----
 /** What was left out of your photos, said again once the first face is up. */
 let left = "";
-let busy = false, mine: Portrait[] | null = null;
+let busy = false, mine: Person[] | null = null;
+const personOf = async (image: ImageBitmap, q: Found): Promise<Person> => { const p = await portraitOf(image, q, null); return { ...p, head: headOf(p) }; };
 /** Nothing can be pressed while thread is being wound. */
 function hold() { const all = [nextB, darkB, pickB, stepB]; busy = true; for (const b of all) b.disabled = true; return () => { busy = false; for (const b of all) b.disabled = false; }; }
 async function use(files: File[]) {
   const back = hold();
   if (goal.night > .5) { at = { ...at, turn: at.torch + TORCH_ASIDE, away: 2900 }; goal = { ...at, night: 0 }; dark = false; darkB.textContent = "Turn off the lights"; root.classList.remove("dark"); nextB.textContent = "Walk me to the next face"; } tip("Looking for faces. Your photos stay on this device."); say("");
   try {
-    const found: Portrait[] = []; let missed = 0, more = false, careful = await Promise.race([warm(), new Promise<boolean>(ok => setTimeout(() => ok(false), 9000))]).catch(() => false); void careful;
+    const found: Person[] = []; let missed = 0, more = false, careful = await Promise.race([warm(), new Promise<boolean>(ok => setTimeout(() => ok(false), 9000))]).catch(() => false); void careful;
     for (const f of files) { if (found.length >= MOST) { more = true; break; } let image: ImageBitmap; try { image = await createImageBitmap(f, { imageOrientation: "from-image" }); } catch { throw new Error("One of those could not be opened. Try a JPG or PNG."); }
-      const { faces } = await readPhoto(image); if (!faces.length) missed++; if (files.length === 1 && faces.length > MOST) more = true; if (!faces.length && files.length === 1) throw new Error("I can't find a face in that photo. Try one where they look at the camera."); for (const q of faces.slice(0, files.length > 1 ? 1 : MOST)) if (found.length < MOST) found.push(await portraitOf(image, q, null)); }
+      const { faces } = await readPhoto(image); if (!faces.length) missed++; if (files.length === 1 && faces.length > MOST) more = true; if (!faces.length && files.length === 1) throw new Error("I can't find a face in that photo. Try one where they look at the camera."); for (const q of faces.slice(0, files.length > 1 ? 1 : MOST)) if (found.length < MOST) found.push(await personOf(image, q)); }
     if (!found.length) throw new Error("I can't find a face in those photos. Try ones where they look at the camera.");
     left = [missed ? `No face found in ${missed === 1 ? "one photo" : `${NUMBER[missed] ?? missed} photos`}, so ${missed === 1 ? "it was" : "they were"} left out.` : "", more ? `This ball holds three people, so I used the ${files.length > 1 ? "first" : "biggest"} three.` : ""].filter(Boolean).join(" ");
     mine = found; windUp(found, false, back);
@@ -114,18 +115,18 @@ async function use(files: File[]) {
 }
 
 /** Winds these people in front of you, then walks you to the first of them. */
-function windUp(who: Portrait[], step: boolean, back: () => void) {
+function windUp(who: Person[], step: boolean, back: () => void) {
   tip(who.length > 1 ? `Winding ${NUMBER[who.length]} people into one thread.` : "Winding them into one thread."); const note = left; left = ""; if (note) tip(note); let shown = false;
   wind({ people: who, ...(step ? { frame: stepFrame() } : {}) }, (p, done) => {
     hang(p.path, p.frame, who.length); (window as any).plan = p; if (!shown) { shown = true; fresh(back, note); }
     wake(); if (done) console.info(`${p.engine}: ${p.path.length - 1} lines, first after ${Math.round(p.firstMs)} ms, best after ${Math.round(p.ms)} ms`);
   }, e => { back(); tip(e.message); });
 }
-function hang(p: number[], f: Frame, n: number) { frame = f; path = p; people = n; drawing.hang(path, frame); stepB.hidden = n < 2; stepB.textContent = f.step ? "All the way round" : "Turn one into another"; }
-function fresh(back: () => void, note = "") { seen = new Set(); here = -1; const a = { ...at, wound: 0, turn: (frame.step ? -60 : -90 / frame.hoops - 22) * DEG, away: 2700, high: 40, night: 0 }; at = a; goal = { ...a }; walk = { t0: 0, ms: 5200, from: a, step: (k, s) => ({ ...s, turn: s.turn + 24 * DEG * ease(k), wound: k * k * (3 - 2 * k) }), done: () => { back(); tip(note); say("A new tangle.", 2200); walkTo(0, 6400, () => { arrive(); if (note) tip(note); }); } }; wake(); }
+function hang(p: number[], f: Frame, n: number) { frame = f; path = p; people = n; drawing.hang(path, frame); stepB.hidden = n < 2; stepB.textContent = f.spots ? "All the way round" : "Turn one into another"; }
+function fresh(back: () => void, note = "") { seen = new Set(); here = -1; const a = { ...at, wound: 0, turn: (frame.spots ? -60 : -90 / frame.hoops - 22) * DEG, away: 2700, high: 40, night: 0 }; at = a; goal = { ...a }; walk = { t0: 0, ms: 5200, from: a, step: (k, s) => ({ ...s, turn: s.turn + 24 * DEG * ease(k), wound: k * k * (3 - 2 * k) }), done: () => { back(); tip(note); say("A new tangle.", 2200); walkTo(0, 6400, () => { arrive(); if (note) tip(note); }); } }; wake(); }
 /** The first two people, one step apart, so one turns into the other as you walk past. Press again to spread everyone round the ball. */
 function apart() {
-  const on = !frame.step, back = hold(); if (goal.night > .5) { at = { ...at, turn: at.torch + TORCH_ASIDE }; dark = false; darkB.textContent = "Turn off the lights"; root.classList.remove("dark"); nextB.textContent = "Walk me to the next face"; } at = { ...at, night: 0 }; goal = { ...at }; walk = null; say("");
+  const on = !frame.spots, back = hold(); if (goal.night > .5) { at = { ...at, turn: at.torch + TORCH_ASIDE }; dark = false; darkB.textContent = "Turn off the lights"; root.classList.remove("dark"); nextB.textContent = "Walk me to the next face"; } at = { ...at, night: 0 }; goal = { ...at }; walk = null; say("");
   if (mine) return windUp(on ? mine.slice(0, 2) : mine, on, back); tip(""); hang(on ? pair.path : first.path, on ? stepFrame() : frameFor(first.people), on ? 2 : first.people); fresh(back);
 }
 press(stepB, apart);
