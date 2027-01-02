@@ -1,7 +1,7 @@
 // The sculpture solver's inner loops in TypeScript: the twin of blood/air/air.blood, line for line. Integers only, so both give the same thread.
 import { MOST_NAILS, MOST_VIEWS, pairs } from "./lines.ts";
 const P = 65536;
-export const MOST_LINES = 12000;
+export const MOST_LINES = 24000;
 export const SHAPES = {
   /** What one more thread would gain at each pixel, for each eye: by columns, then by rows. */ gain: [Int16Array, MOST_VIEWS * 2 * P],
   target: [Uint8Array, MOST_VIEWS * P], care: [Uint8Array, MOST_VIEWS * P], /** Thread so far, 1024 to a whole pixel. */ dark: [Uint16Array, MOST_VIEWS * P],
