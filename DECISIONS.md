@@ -69,7 +69,12 @@ The hidden letter, dragging nails, "the left eye starts now", true 3D, winding t
   - **The planner polishes:** once all the thread is on, it moves one nail at a time to a better place. The flat planner does not do this yet.
   - **Level threads stay.** They draw a line across the eyes of people with thin glasses, but leaving them out only tilted that line.
   - **The shadow is the same plan.** A small lamp on the magic spot throws the face on the wall.
-  - **Thread is 0.18 mm, not 0.25 mm.** Eyes and smiles came out clearer on all nine people compared, for about 40% more lines. Light hair and thin glasses are still weak. Tried and dropped: a darker tone for light hair (it drew a fringe that is not there), stronger edges outside the face (a hard outline, still no hair), and more weight on the light gaps round the eyes (no clear gain).
-  - **Turn one into another:** two people 25 degrees apart, about 90 cm on the floor, with the hoops moved wide. It melts best when both look straight ahead and fill the photo alike.
+  - **Thread is 0.12 mm**, with 10,000 to 17,000 lines. Thicker thread washed small details out; thinner than this added little.
+  - **Light hair and thin glasses now show.** The photo step hands over the outline of the hair and the glasses. Light hair gets a darker backdrop, small details are asked for stronger than they are, and the whole head is fitted into the oval.
+  - **Dark photos are drawn half a step lighter and with more contrast**, or a beard, dark skin and glasses run into one patch. Skin keeps its order from light to dark.
+  - **Blind test with people who look alike** (20 people: light-haired older women, older men, bearded Indian men; three to a ball; compared with a different photo of each). First try 16 of 20, and only 2 of 6 bearded men. After the change above, a new judge got 18 of 20 on first choice and 20 of 20 when matching the whole set. The change was tuned on the same people, so expect a little less on new ones.
+  - **Tried and dropped:** faces at different heights, extra weight on the eyes, smoothing rows, asking again for what is missing, 360 nails a hoop, more rounds of polishing, and strong exaggeration on the skin.
+  - **Turn one into another:** two people 25 degrees apart, about 90 cm on the floor, with the hoops moved wide. The eyes of both are put on the same two points first.
   - **Photos that are left out are named** once the sculpture is up, in plain words.
+  - **The dark red bars are gone.** What you can do is written on the wall under the headline, and the room is drawn from above on a small red floor: tap a place to walk there, and each face you find stays on it.
   - **No files were added from elsewhere.** The three people on the page are the public domain portraits already in `bench/faces/`.

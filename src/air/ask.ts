@@ -17,6 +17,8 @@ const PALE = 200, SHADE = 90;
 const DEEPER = .783;
 /** Thread washes small details out, so they are asked for stronger than they are. Hair is mostly small details. */
 const FINE = .4, BROAD = .1, HAIR = 4;
+/** In a dark photo the skin, the beard and the glasses run into one patch of thread. The face is taken part of the way to a tone that leaves room for them, and light and dark are drawn further apart. */
+const CLEAR = 150, LIFT = .5, CONTRAST = 1.25;
 /** Where a portrait sits in the window: half its width, its middle, in millimetres, and how far it is turned. */
 export type Place = { half: number; cx: number; cy: number; turn: number };
 export type Ask = { target: Uint8Array; care: Uint8Array; /** 1 where nobody is, so the tone there may change. */ back: Float32Array; at: Place };
@@ -42,6 +44,7 @@ export function eyeToEye(people: Person[], f: Frame): Place[] {
 function drawn(p: Person) {
   const made = new Uint8Array(N); ask(p, "light", 1, made); const t = Float32Array.from(made), h = p.head, near = blur(t, 2), far = blur(t, 7), hair = h ? blur(Float32Array.from(h.hair, (v, i) => h.extra[i]! > 128 ? 0 : v / 255), 1.2) : new Float32Array(N);
   let a = 0, an = 0, b = 0, bn = 0; for (let i = 0; i < N; i++) if (hair[i]! > .7) { a += t[i]!; an++; } else if (p.care[i]! >= 20 && hair[i]! < .1) { b += t[i]!; bn++; } const skin = b / Math.max(1, bn), light = an > 400 ? clamp((a / an - skin * .8) / (skin * .15)) : 0;
+  const face = skin + clamp(CLEAR - skin, 0, CLEAR) * LIFT; for (let i = 0; i < N; i++) t[i] = Math.max(0, face + (t[i]! - skin) * CONTRAST);
   return { light, tones: t.map((v, i) => clamp(v - 10 * light * hair[i]! + (1 + HAIR * hair[i]!) * (FINE * (v - near[i]!) + BROAD * (near[i]! - far[i]!)), 10, 252)) };
 }
 export function askFor(p: Person, f: Frame, at = placeOf(p, f)): Ask {
