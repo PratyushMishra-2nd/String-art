@@ -1,6 +1,6 @@
 // Hangs the ball in a photo of your own room, at its real size, with its shadow on your wall. The photo never leaves this device.
 import type { Drawing } from "./draw.ts";
-import { HOOPS_OUT, spotsOf, spotTurn, type Frame } from "./frame.ts";
+import { HOOPS_OUT, rim, spotsOf, spotTurn, type Frame } from "./frame.ts";
 import type { RGB } from "./light.ts";
 type Dot = { x: number; y: number };
 /** A door, which everyone has and nearly everywhere is about this tall, in millimetres. */
@@ -19,7 +19,7 @@ export class Home {
     for (const k of ["pointerup", "pointercancel"] as const) canvas.addEventListener(k, () => { this.held = null; if (!this.measuring) { const n = this.near(); if (Math.abs(n.off) < .12) this.face(this.turn - n.off); } });
     canvas.addEventListener("wheel", e => { e.preventDefault(); this.grow(Math.exp(-clamp(e.deltaY, -200, 200) * .0012)); }, { passive: false }); addEventListener("resize", () => this.wake());
   }
-  get wide() { return Math.round((this.frame().radius + HOOPS_OUT) / 5); } // in centimetres, across
+  get wide() { const f = this.frame(); return Math.round(Math.max(...Array.from({ length: 50 }, (_, i) => rim(f, i / 100, HOOPS_OUT)[0])) / 5); } // in centimetres, across
   async open(file: File) {
     const im = await createImageBitmap(file, { imageOrientation: "from-image" }), k = Math.min(1, MOST / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const g = c.getContext("2d")!; g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, c.width, c.height); im.close(); this.photo = c;
     const { width: w, height: h } = c; this.px = Math.min(w, h) * .36; this.at = { x: w * .5, y: h * .42 }; this.hook = 0; this.light = { x: w * .5 - this.px * .8, y: h * .42 - this.px * .62 }; this.ends = [{ x: w * .25, y: h * .25 }, { x: w * .25, y: h * .8 }]; this.turn = spotTurn(this.frame(), 0); this.ball = null; this.wake();

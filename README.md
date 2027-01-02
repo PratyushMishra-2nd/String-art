@@ -129,7 +129,7 @@ If you build one, please open an issue with a photo of it.
 | Command | What it does |
 | --- | --- |
 | `bun run serve` | builds `dist/` and serves it on this computer |
-| `bun test` | runs 137 tests, in about a minute |
+| `bun test` | runs 141 tests, in about a minute |
 | `bash blood/build.sh` | builds the planner on Linux or WSL, with Blood 0.0.28 and clang |
 | `bash blood/air/build.sh` | builds the sculpture's planner the same way |
 | `bun bench/opening.ts` | winds the portrait on the first screen again |
@@ -144,6 +144,7 @@ The compiled `.wasm` is committed, so you only need Blood to change the planner.
 | `src/make/` | everything for building it on a real board |
 | `src/wall/` | the portrait as a lit object on a wall, in plain WebGL2 |
 | `src/air.html`, `src/air/`, `blood/air/` | the 3D sculpture: thread in a ball of hoops that becomes a face from one spot. Open `/air.html` after `bun run serve` |
+| `src/build.html`, `src/air/guide.ts`, `build.ts`, `along.ts` | how to build the sculpture for real: the cutting file, the winding list, and winding it nail by nail. Nobody has built one yet |
 | `DECISIONS.md`, `council/` | what was chosen and why, with the critics' reports |
 
 <details>
@@ -159,6 +160,6 @@ The compiled `.wasm` is committed, so you only need Blood to change the planner.
 ## Credits
 
 - Paintings and photos on this page: *Girl with a Pearl Earring* by Johannes Vermeer, *Mona Lisa* by Leonardo da Vinci, and Abraham Lincoln by Alexander Gardner. All public domain.
-- People in the 3D sculpture (`src/air/first.json`, `src/air/step.json`): the [*Mona Lisa*](https://commons.wikimedia.org/wiki/File:Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg) by Leonardo da Vinci, [Abraham Lincoln](https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_O-77_matte_collodion_print.jpg) by Alexander Gardner, and the astronaut [Mae Jemison](https://commons.wikimedia.org/wiki/File:Mae_Carol_Jemison.jpg), photo by NASA. All public domain. Each of our copies was compared with the picture on that page, dot by dot, and is the same. The girl who grows up is Marie Curie: [at 16](https://commons.wikimedia.org/wiki/File:Marie_Sklodowska_16_years_old.jpg) in 1883, [about 1900](https://commons.wikimedia.org/wiki/File:Marie_Curie,_portrait,_1900.jpg), and [about 1920](https://commons.wikimedia.org/wiki/File:Marie_Curie_c1920.jpg) by Henri Manuel, all public domain. Only the thread made from them is in this project (`src/air/grow.json`). NASA does not endorse this project.
+- People in the 3D sculpture (`src/air/first.json`, `src/air/step.json`): the [*Mona Lisa*](https://commons.wikimedia.org/wiki/File:Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg) by Leonardo da Vinci, [Abraham Lincoln](https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_O-77_matte_collodion_print.jpg) by Alexander Gardner, and the astronaut [Mae Jemison](https://commons.wikimedia.org/wiki/File:Mae_Carol_Jemison.jpg), photo by NASA. All public domain. Each of our copies was compared with the picture on that page, dot by dot, and is the same. The girl who grows up is Marie Curie: [at 16](https://commons.wikimedia.org/wiki/File:Marie_Sklodowska_16_years_old.jpg) in 1883, [about 1900](https://commons.wikimedia.org/wiki/File:Marie_Curie,_portrait,_1900.jpg), and [about 1920](https://commons.wikimedia.org/wiki/File:Marie_Curie_c1920.jpg) by Henri Manuel, all public domain. Only the thread made from them is in this project (`src/air/grow.json`). `src/air/sample.png` holds the first three as small grey pictures with their outlines, so that they can be wound again in another shape. NASA does not endorse this project.
 - Face finding: [MediaPipe](https://github.com/google-ai-edge/mediapipe) by Google, Apache 2.0, with its usage reporting removed. See `src/photo/models/NOTICE.txt`.
 - Letters: [Anek Latin](https://github.com/EkType/Anek), SIL Open Font License.
