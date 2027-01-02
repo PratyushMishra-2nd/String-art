@@ -129,7 +129,7 @@ If you build one, please open an issue with a photo of it.
 | Command | What it does |
 | --- | --- |
 | `bun run serve` | builds `dist/` and serves it on this computer |
-| `bun test` | runs 136 tests, in about 45 seconds |
+| `bun test` | runs 137 tests, in about a minute |
 | `bash blood/build.sh` | builds the planner on Linux or WSL, with Blood 0.0.28 and clang |
 | `bash blood/air/build.sh` | builds the sculpture's planner the same way |
 | `bun bench/opening.ts` | winds the portrait on the first screen again |

@@ -239,7 +239,9 @@ The one place that leaves the red floor. The finished board hangs on a plaster w
 Its own page (`air.html`): a round plastered room with the red oxide floor, a door, a stool and light from the roof. The thread is the only trick; nothing is faded in or blended.
 - Words stand on the wall beside the ball, two short lines at most, and only at a moment that matters. What you can do stands under them as underlined words; the one main thing has a loop of line round it. No bars, no pills, no panels.
 - The floor map, bottom right, is the room from above: red floor, the flour line with one loop for each place to stand, the hoops, and you with the way you look. Tap a place to walk there, drag to walk round. A face you have found sits in its loop, drawn from the real thread.
-- While the page walks for you, the choices step aside.
+- While the page walks for you, the choices step aside. Each choice keeps its place, so the next press is never a surprise.
+- "Take it home" opens the second list: film, picture, link, your own room.
+- The film is upright, 1080 x 1920: a tangle, each face with its words painted above it, and the lamp at the end.
 - The place to stand is two footprints in rice flour inside one unbroken line. No numbers, no arrows.
 - The walk slows down just before the face comes together, because that is the moment.
 - Lights off: the lamp stands where you stood, and you step aside to see the wall.
