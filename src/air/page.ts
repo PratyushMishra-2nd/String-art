@@ -95,6 +95,8 @@ addEventListener("dragover", e => e.preventDefault()); addEventListener("drop", 
 file.onchange = () => { if (file.files?.length) void use([...file.files]); };
 
 // ---- your own people ----
+/** What was left out of your photos, said again once the first face is up. */
+let left = "";
 let busy = false, mine: Portrait[] | null = null;
 /** Nothing can be pressed while thread is being wound. */
 function hold() { const all = [nextB, darkB, pickB, stepB]; busy = true; for (const b of all) b.disabled = true; return () => { busy = false; for (const b of all) b.disabled = false; }; }
@@ -102,24 +104,25 @@ async function use(files: File[]) {
   const back = hold();
   if (goal.night > .5) { at = { ...at, turn: at.torch + TORCH_ASIDE, away: 2900 }; goal = { ...at, night: 0 }; dark = false; darkB.textContent = "Turn off the lights"; root.classList.remove("dark"); nextB.textContent = "Walk me to the next face"; } tip("Looking for faces. Your photos stay on this device."); say("");
   try {
-    const found: Portrait[] = []; let careful = await Promise.race([warm(), new Promise<boolean>(ok => setTimeout(() => ok(false), 9000))]).catch(() => false); void careful;
-    for (const f of files) { if (found.length >= MOST) break; let image: ImageBitmap; try { image = await createImageBitmap(f, { imageOrientation: "from-image" }); } catch { throw new Error("One of those could not be opened. Try a JPG or PNG."); }
-      const { faces } = await readPhoto(image); if (!faces.length && files.length === 1) throw new Error("I can't find a face in that photo. Try one where they look at the camera."); for (const q of faces.slice(0, files.length > 1 ? 1 : MOST)) if (found.length < MOST) found.push(await portraitOf(image, q, null)); }
+    const found: Portrait[] = []; let missed = 0, more = false, careful = await Promise.race([warm(), new Promise<boolean>(ok => setTimeout(() => ok(false), 9000))]).catch(() => false); void careful;
+    for (const f of files) { if (found.length >= MOST) { more = true; break; } let image: ImageBitmap; try { image = await createImageBitmap(f, { imageOrientation: "from-image" }); } catch { throw new Error("One of those could not be opened. Try a JPG or PNG."); }
+      const { faces } = await readPhoto(image); if (!faces.length) missed++; if (files.length === 1 && faces.length > MOST) more = true; if (!faces.length && files.length === 1) throw new Error("I can't find a face in that photo. Try one where they look at the camera."); for (const q of faces.slice(0, files.length > 1 ? 1 : MOST)) if (found.length < MOST) found.push(await portraitOf(image, q, null)); }
     if (!found.length) throw new Error("I can't find a face in those photos. Try ones where they look at the camera.");
+    left = [missed ? `No face found in ${missed === 1 ? "one photo" : `${NUMBER[missed] ?? missed} photos`}, so ${missed === 1 ? "it was" : "they were"} left out.` : "", more ? `This ball holds three people, so I used the ${files.length > 1 ? "first" : "biggest"} three.` : ""].filter(Boolean).join(" ");
     mine = found; windUp(found, false, back);
   } catch (e) { back(); tip(e instanceof Error ? e.message : String(e)); }
 }
 
 /** Winds these people in front of you, then walks you to the first of them. */
 function windUp(who: Portrait[], step: boolean, back: () => void) {
-  tip(who.length > 1 ? `Winding ${NUMBER[who.length]} people into one thread.` : "Winding them into one thread."); let shown = false;
+  tip(who.length > 1 ? `Winding ${NUMBER[who.length]} people into one thread.` : "Winding them into one thread."); const note = left; left = ""; if (note) tip(note); let shown = false;
   wind({ people: who, ...(step ? { frame: stepFrame() } : {}) }, (p, done) => {
-    hang(p.path, p.frame, who.length); (window as any).plan = p; if (!shown) { shown = true; fresh(back); }
+    hang(p.path, p.frame, who.length); (window as any).plan = p; if (!shown) { shown = true; fresh(back, note); }
     wake(); if (done) console.info(`${p.engine}: ${p.path.length - 1} lines, first after ${Math.round(p.firstMs)} ms, best after ${Math.round(p.ms)} ms`);
   }, e => { back(); tip(e.message); });
 }
 function hang(p: number[], f: Frame, n: number) { frame = f; path = p; people = n; drawing.hang(path, frame); stepB.hidden = n < 2; stepB.textContent = f.step ? "All the way round" : "Turn one into another"; }
-function fresh(back: () => void) { seen = new Set(); here = -1; const a = { ...at, wound: 0, turn: (frame.step ? -60 : -90 / frame.hoops - 22) * DEG, away: 2700, high: 40, night: 0 }; at = a; goal = { ...a }; walk = { t0: 0, ms: 5200, from: a, step: (k, s) => ({ ...s, turn: s.turn + 24 * DEG * ease(k), wound: k * k * (3 - 2 * k) }), done: () => { back(); tip(""); say("A new tangle.", 2200); walkTo(0, 6400); } }; wake(); }
+function fresh(back: () => void, note = "") { seen = new Set(); here = -1; const a = { ...at, wound: 0, turn: (frame.step ? -60 : -90 / frame.hoops - 22) * DEG, away: 2700, high: 40, night: 0 }; at = a; goal = { ...a }; walk = { t0: 0, ms: 5200, from: a, step: (k, s) => ({ ...s, turn: s.turn + 24 * DEG * ease(k), wound: k * k * (3 - 2 * k) }), done: () => { back(); tip(note); say("A new tangle.", 2200); walkTo(0, 6400, () => { arrive(); if (note) tip(note); }); } }; wake(); }
 /** The first two people, one step apart, so one turns into the other as you walk past. Press again to spread everyone round the ball. */
 function apart() {
   const on = !frame.step, back = hold(); if (goal.night > .5) { at = { ...at, turn: at.torch + TORCH_ASIDE }; dark = false; darkB.textContent = "Turn off the lights"; root.classList.remove("dark"); nextB.textContent = "Walk me to the next face"; } at = { ...at, night: 0 }; goal = { ...at }; walk = null; say("");
