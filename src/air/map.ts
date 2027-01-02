@@ -16,7 +16,7 @@ export function small(path: number[], f: Frame, spot: number, side: number) {
 /** One line round the room that never breaks: along the circle where you stand, and once round every spot. */
 function line(f: Frame) {
   const r = mm(f.away), spots = Array.from({ length: spotsOf(f) }, (_, i) => spotTurn(f, i)).sort((a, b) => a - b), near = Math.min(...spots.slice(1).map((s, i) => s - spots[i]!)), LOOP = Math.min(17, r * near * .42), d = 2 * Math.asin(LOOP / 2 / r), p = (t: number) => `${(Math.sin(t) * r).toFixed(1)} ${(Math.cos(t) * r).toFixed(1)}`; let o = `M${p(spots[0]! - d)}`;
-  spots.forEach((s, i) => { o += `A${LOOP} ${LOOP} 0 1 1 ${p(s + d)}A${LOOP} ${LOOP} 0 0 1 ${p(s - d)}A${LOOP} ${LOOP} 0 1 1 ${p(s + d)}`; const n = spots[i + 1] ?? spots[0]! + 2 * Math.PI; if (n - s > 2 * d) o += `A${r} ${r} 0 ${n - s - 2 * d > Math.PI ? 1 : 0} 0 ${p(n - d)}`; else o += `L${p(n - d)}`; }); return o;
+  spots.forEach((s, i) => { o += `A${LOOP} ${LOOP} 0 1 0 ${p(s + d)}A${LOOP} ${LOOP} 0 0 0 ${p(s - d)}A${LOOP} ${LOOP} 0 1 0 ${p(s + d)}`; const n = spots[i + 1] ?? spots[0]! + 2 * Math.PI; if (n - s > 2 * d) o += `A${r} ${r} 0 ${n - s - 2 * d > Math.PI ? 1 : 0} 0 ${p(n - d)}`; else o += `L${p(n - d)}`; }); return o;
 }
 export class RoomMap {
   private svg = tag("svg", { viewBox: "-106 -106 212 212", "aria-hidden": "true" }); private you = tag("g", { class: "you" }); private places: HTMLButtonElement[] = [];

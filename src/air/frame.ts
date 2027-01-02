@@ -16,6 +16,8 @@ export const MOST_PEOPLE = 6;
 export const frameFor = (people: number): Frame => { const hoops = Math.max(2, Math.min(MOST_PEOPLE, people)); return { hoops, each: [320, 240, 180, 240, 200][hoops - 2]!, radius: 360, threadMm: .12, away: 2000 }; };
 /** Two people one step apart, about 90 cm on the floor. */
 export const stepFrame = (): Frame => ({ ...frameFor(2), spots: [0, 25 * DEG], turns: [-37.5 * DEG, 62.5 * DEG] }); // the hoops stand wide on both sides of the walk
+/** One person at two, three or four ages, each a step from the last. The hoops stand to the side, so the walk from the first age to the last is never crossed by one. */
+export function growFrame(ages: number): Frame { if (ages < 3) return stepFrame(); if (ages > 4) return { ...frameFor(ages), eyes: true }; const three = ages === 3, at = (a: number[]) => a.map(v => v * DEG); return { ...frameFor(3), spots: at(three ? [0, 30, 60] : [0, 25, 50, 75]), turns: at(three ? [92, 120, 148] : [112, 127.5, 143]) }; }
 /** How many magic spots there are, and whether they are close enough for one face to turn into the next. */
 export const spotsOf = (f: Frame) => f.spots?.length ?? f.hoops, aligned = (f: Frame) => !!f.spots || !!f.eyes;
 /** Which way each magic spot lies from the ball, in radians. Spots are halfway between hoops, so no hoop is ever in front of a face. */
