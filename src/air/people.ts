@@ -2,7 +2,7 @@
 import { cropOf, frame as portraitOf, headOf, readPhoto, release, warm } from "../photo/index.ts";
 import type { Person } from "./ask.ts";
 /** Someone found in your photos, with a small square of their face for the screen. */
-export type Found = { person: Person; face: HTMLCanvasElement };
+export type Found = { person: Person; face: HTMLCanvasElement; /** What it says, when it is a word. */ text?: string };
 const MOST = 8; // faces to look at; the ball takes fewer
 /** Waits for the careful cut-out, which knows hair and glasses, but not for ever. */
 const ready = () => Promise.race([warm(), new Promise<boolean>(ok => setTimeout(() => ok(false), 15000))]).catch(() => false);

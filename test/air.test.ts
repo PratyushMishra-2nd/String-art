@@ -4,9 +4,9 @@ import { bytes, face } from "../bench/faces.ts";
 import { catcher, named, read } from "../src/air/along.ts";
 import { askFor, asksFor, balance, eyeToEye, heart, placeOf, type Person } from "../src/air/ask.ts";
 import first from "../src/air/first.json";
-import { around, frameFor, growFrame, hoopTurn, hub, nails, seen, spotTurn, stepFrame } from "../src/air/frame.ts";
+import { around, drawn, edge, frameFor, growFrame, hoopTurn, hub, nails, seen, SHAPES, spotTurn, stepFrame, within } from "../src/air/frame.ts";
 import { typescriptKernel, wasmKernel } from "../src/air/kernel.ts";
-import { build, cutting, metres, placed, plate, SIZES } from "../src/air/build.ts";
+import { apart, build, corners, cutting, metres, placed, plate, SIZES } from "../src/air/build.ts";
 import { unwrap, wrap } from "../src/air/link.ts";
 import { lay, MOST_VIEWS, pair, pairs, S } from "../src/air/lines.ts";
 import { planner } from "../src/air/plan.ts";
@@ -87,4 +87,14 @@ test("winding by hand: your place is kept, nonsense is not, and two people take 
 test("a wound ball fills evenly, and a link always gives the same order", () => {
   const f = frameFor(3), hash = wrap({ frame: f, people: 3, path: first.path, note: "" }), a = unwrap(hash)!.path, b = unwrap(hash)!.path; expect(a).toEqual(b);
   const half = [0, 1, 2].map(h => a.slice(0, a.length >> 1).filter(n => Math.floor(n / f.each) === h).length / a.filter(n => Math.floor(n / f.each) === h).length); for (const v of half) expect(Math.abs(v - .5)).toBeLessThan(.05);
+});
+test("other outlines: nails on the line, no thread outside it, parts that do not overlap, and the link keeps shape, thread and words", () => {
+  for (const shape of Object.values(SHAPES)) {
+    const f = { ...frameFor(3), shape }, at = nails(f); for (const p of at) expect(Math.abs(Math.hypot(...p) / f.radius - edge(shape, Math.acos(p[1] / Math.hypot(...p))))).toBeLessThan(.01);
+    const steps = at.slice(1, f.each).map((p, i) => Math.hypot(p[0] - at[i]![0], p[1] - at[i]![1], p[2] - at[i]![2])); expect(Math.max(...steps) / Math.min(...steps)).toBeLessThan(1.12);
+    const b = build(f, 72); for (const p of b.pieces) for (const q of p.nails) placed(p, q).forEach((v, i) => expect(v).toBeCloseTo(at[q.i]![i]!, 3)); expect(apart(corners(b))).toBeGreaterThan(30);
+    const path = [90, 300, 500, 90, 320]; const g = unwrap(wrap({ frame: f, people: 3, path, note: "", dye: 2, words: 5 }))!; expect(g.frame.shape).toEqual(shape); expect([g.dye, g.words]).toEqual([2, 5]);
+  }
+  const f = { ...frameFor(2), shape: SHAPES.heart }, at = nails(f); expect(within(f, at[30]!, at[f.each - 30]!)).toBe(false); // over the dent
+  expect(drawn([[0, 1]])).toBeNull(); const round = drawn(Array.from({ length: 40 }, (_, i) => [80 * Math.sin(i / 39 * Math.PI), 80 * Math.cos(i / 39 * Math.PI)]))!; for (const v of round) expect(v).toBeGreaterThan(.97);
 });

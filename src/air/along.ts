@@ -2,7 +2,7 @@
 import { h, num, s } from "../make/dom.ts";
 import { Awake, digits, Voice, type Word } from "../make/voice.ts";
 import type { Build } from "./build.ts";
-import { Drawing, type Pose } from "./draw.ts";
+import { Drawing, DYES, type Pose } from "./draw.ts";
 import { around, hoopTurn, nails, spotsOf, spotTurn, type Frame, type V3 } from "./frame.ts";
 import type { Gift } from "./link.ts";
 const ROD = 50e3, TURN = 2 * Math.PI, still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false, ease = (t: number) => t * t * (3 - 2 * t), mix = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -24,7 +24,7 @@ export class Along {
     this.f = g.frame; this.P = nails(this.f); this.L = g.path.length - 1; this.key = named(g.path); let old: string | null = null; try { old = localStorage.getItem(this.key); } catch { /* not allowed here */ } this.at = read(old, this.L); this.started = this.at.done > 0;
     this.metre = new Float64Array(this.L + 1); for (let i = 1; i <= this.L; i++) { const a = this.P[g.path[i - 1]!]!, c = this.P[g.path[i]!]!; this.metre[i] = this.metre[i - 1]! + Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) * b.size; }
     box.replaceChildren(this.canvas, this.over, h("div.tell", {}, this.who, this.big, this.place, this.note, this.go, this.more), this.count); box.hidden = false; document.body.classList.add("winding"); this.awake.hold(true); addEventListener("keydown", this.keys); addEventListener("resize", this.sized);
-    try { this.drawing = new Drawing(this.canvas); this.drawing.hang(g.path, this.f); } catch { /* the words are enough */ } this.look = this.from = this.to = { ...this.aim(), turn: this.aim().turn - .5 }; this.sized(); this.show();
+    try { this.drawing = new Drawing(this.canvas); this.drawing.dye = DYES[g.dye ?? 0]?.rgb ?? DYES[0]!.rgb; this.drawing.hang(g.path, this.f); } catch { /* the words are enough */ } this.look = this.from = this.to = { ...this.aim(), turn: this.aim().turn - .5 }; this.sized(); this.show();
   }
   close() { this.stop(); removeEventListener("keydown", this.keys); removeEventListener("resize", this.sized); cancelAnimationFrame(this.frame); this.voice.close(); this.awake.close(); this.drawing?.close(); this.box.hidden = true; this.box.replaceChildren(); document.body.classList.remove("winding"); this.left(); }
   private save() { try { localStorage.setItem(this.key, JSON.stringify(this.at)); } catch { this.note.textContent = "This browser is not saving your place. Write down the line number before you close the page."; } }

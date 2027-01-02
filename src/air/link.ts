@@ -1,7 +1,7 @@
 // A whole sculpture inside a link, in the part after "#", which browsers never send to a server.
 // Which nails are joined is sent, not in what order: the faces need no order, and one unbroken thread through all of them can be found again at the other end.
-import { nails, type Frame } from "./frame.ts";
-export type Gift = { frame: Frame; people: number; path: number[]; note: string };
+import { nails, STEPS, TIGHT, type Frame } from "./frame.ts";
+export type Gift = { frame: Frame; people: number; path: number[]; note: string; /** Which thread it is wound from: a place in DYES. */ dye?: number; /** Places that hold a word, not a face: 1 for the first, 2 for the second, 4 and so on. */ words?: number };
 const ALL = 4096, STEP = 5, NOTE = 140, MOST = 24000, abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 const to = (b: ArrayLike<number>) => { let o = ""; for (let i = 0; i < b.length; i += 3) { const v = b[i]! << 16 | (b[i + 1] ?? 0) << 8 | (b[i + 2] ?? 0); o += abc[v >> 18]! + abc[v >> 12 & 63]! + (i + 1 < b.length ? abc[v >> 6 & 63] : "") + (i + 2 < b.length ? abc[v & 63] : ""); } return o; };
 const from = (s: string) => { const o: number[] = []; for (let i = 0; i < s.length; i += 4) { const k = [0, 1, 2, 3].map(j => i + j < s.length ? abc.indexOf(s[i + j]!) : 0); if (k.some(v => v < 0)) throw new Error("not a link"); const v = k[0]! << 18 | k[1]! << 12 | k[2]! << 6 | k[3]!; o.push(v >> 16); if (i + 2 < s.length) o.push(v >> 8 & 255); if (i + 3 < s.length) o.push(v & 255); } return Uint8Array.from(o); };
@@ -32,12 +32,12 @@ export function thread(to: number[][], lines: number): number[] | null {
   while (stack.length) { const a = stack.at(-1)!, L = left[a]!; let b = -1; while (L.length) { const q = L.pop()!, key = Math.min(a, q) * M + Math.max(a, q); if (!gone.has(key)) { gone.add(key); b = q; break; } } if (b < 0) o.push(stack.pop()!); else stack.push(b); } return o.length === lines + 1 ? o : null;
 }
 const deg = (a?: number[]) => (a ?? []).map(v => Math.round(v * 1800 / Math.PI)).join("_"), rad = (s: string) => s ? s.split("_").map(v => +v * Math.PI / 1800) : undefined;
-export function wrap(g: Gift) { const f = g.frame; return `#ball=1.${f.hoops}.${f.each}.${g.people}.${f.eyes ? 1 : 0}.${deg(f.spots)}.${deg(f.turns)}.${to(new TextEncoder().encode(g.note.slice(0, NOTE)))}.${to(squeeze(f, g.path))}.${g.path.length - 1}`; }
+export function wrap(g: Gift) { const f = g.frame; return `#ball=1.${f.hoops}.${f.each}.${g.people}.${f.eyes ? 1 : 0}${g.dye || f.shape || g.words ? `~${g.dye ?? 0}~${(f.shape ?? []).map(v => Math.round(v * 1000)).join("_")}~${g.words ?? 0}` : ""}.${deg(f.spots)}.${deg(f.turns)}.${to(new TextEncoder().encode(g.note.slice(0, NOTE)))}.${to(squeeze(f, g.path))}.${g.path.length - 1}`; }
 /** Null when the link is not a sculpture or was cut short on its way. */
 export function unwrap(hash: string): Gift | null {
   if (!hash.startsWith("#ball=1.")) return null; const p = hash.slice(8).split("."); if (p.length !== 9) return null;
   try {
-    const hoops = +p[0]!, each = +p[1]!, people = +p[2]!, spots = rad(p[4]!), turns = rad(p[5]!), places = spots?.length ?? hoops, whole = (v: number, a: number, b: number) => Number.isInteger(v) && v >= a && v <= b; if (!whole(hoops, 2, 6) || !whole(each, 20, 320) || hoops * each > 1440 || !whole(people, 1, places) || places > 6 || (turns && turns.length !== hoops) || [...spots ?? [], ...turns ?? []].some(v => !(Math.abs(v) < 7))) return null;
-    const frame: Frame = { hoops, each, radius: 360, threadMm: .12, away: 2000, ...(spots ? { spots } : {}), ...(turns ? { turns } : {}), ...(p[3] === "1" ? { eyes: true } : {}) }, s = spread(frame, from(p[7]!)), path = s.lines === +p[8]! ? thread(s.to, s.lines) : null; return path && { frame, people, path, note: new TextDecoder().decode(from(p[6]!)).slice(0, NOTE) };
+    const [eyes, dye_ = "0", shape_ = "", words_ = "0"] = p[3]!.split("~"), dye = +dye_, words = +words_, shape = shape_ ? shape_.split("_").map(v => +v / 1000) : undefined, hoops = +p[0]!, each = +p[1]!, people = +p[2]!, spots = rad(p[4]!), turns = rad(p[5]!), places = spots?.length ?? hoops, whole = (v: number, a: number, b: number) => Number.isInteger(v) && v >= a && v <= b; if (!whole(hoops, 2, 6) || !whole(each, 20, 320) || hoops * each > 1440 || !whole(people, 1, places) || !whole(dye, 0, 9) || !whole(words, 0, 63) || (shape && (shape.length !== STEPS + 1 || shape.some(v => !(v >= TIGHT && v <= 1)))) || places > 6 || (turns && turns.length !== hoops) || [...spots ?? [], ...turns ?? []].some(v => !(Math.abs(v) < 7))) return null;
+    const frame: Frame = { hoops, each, radius: 360, threadMm: .12, away: 2000, ...(spots ? { spots } : {}), ...(turns ? { turns } : {}), ...(eyes === "1" ? { eyes: true } : {}), ...(shape ? { shape } : {}) }, s = spread(frame, from(p[7]!)), path = s.lines === +p[8]! ? thread(s.to, s.lines) : null; return path && { frame, people, path, ...(dye ? { dye } : {}), ...(words ? { words } : {}), note: new TextDecoder().decode(from(p[6]!)).slice(0, NOTE) };
   } catch { return null; }
 }

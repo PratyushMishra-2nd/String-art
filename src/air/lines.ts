@@ -6,12 +6,12 @@ export const S = 256, MOST_NAILS = 1440, MOST_VIEWS = 8;
 export const pair = (i: number, j: number, M: number) => i * (2 * M - i - 1) / 2 + j - i - 1;
 export const pairs = (M: number) => M * (M - 1) / 2;
 const LOW = .01, HIGH = S - 1.02;
-/** Three numbers for each pair and eye: start and steps, position, then slope and thickness. `free` is 1 for a pair that may be used: long enough, and no nail within `hub` of the middle line. */
-export function lay(at: V3[], eyes: V3[], half: number, lines: Int32Array, free: Uint8Array, shortest: number, hub = 0) {
+/** Three numbers for each pair and eye: start and steps, position, then slope and thickness. `free` is 1 for a pair that may be used: long enough, no nail within `hub` of the middle line, and `inside` the outline. */
+export function lay(at: V3[], eyes: V3[], half: number, lines: Int32Array, free: Uint8Array, shortest: number, hub = 0, inside?: (a: V3, b: V3) => boolean) {
   const M = at.length, V = eyes.length, P = eyes.map(e => { const see = seen(e), o = new Float64Array(M * 3); at.forEach((p, i) => { const [x, y, s] = see(p); o[i * 3] = (x / half + 1) / 2 * S - .5; o[i * 3 + 1] = (1 - y / half) / 2 * S - .5; o[i * 3 + 2] = s; }); return o; });
   free.fill(0); const held = at.map(p => Math.hypot(p[0], p[2]) < hub); let c = 0;
   for (let i = 0; i < M; i++) for (let j = i + 1; j < M; j++, c++) {
-    const a = at[i]!, b = at[j]!; if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) >= shortest && !held[i] && !held[j]) free[i * M + j] = free[j * M + i] = 1;
+    const a = at[i]!, b = at[j]!; if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) >= shortest && !held[i] && !held[j] && (!inside || inside(a, b))) free[i * M + j] = free[j * M + i] = 1;
     for (let v = 0; v < V; v++) {
       const p = P[v]!, q = (c * V + v) * 3; lines[q] = lines[q + 1] = lines[q + 2] = 0;
       const x0 = p[i * 3]!, y0 = p[i * 3 + 1]!, dx = p[j * 3]! - x0, dy = p[j * 3 + 1]! - y0; let t0 = 0, t1 = 1;

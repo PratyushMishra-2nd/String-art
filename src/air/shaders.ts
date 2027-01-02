@@ -4,7 +4,7 @@ import { ROOM } from "./light.ts";
 const num = (v: number) => v.toFixed(1);
 const HEAD = `#version 300 es
 precision highp float; precision highp int;
-uniform vec3 eye, right, up, fwd, lens, lamp, lampTint, skyTint, sunDir; uniform float night, aperture, focus, flip; uniform vec2 size; uniform vec4 lampView;
+uniform vec3 eye, right, up, fwd, lens, lamp, lampTint, skyTint, sunDir, dye; uniform float night, aperture, focus, flip; uniform vec2 size; uniform vec4 lampView;
 /* The torch points at the ball and lights little else. */
 float beam(vec3 p) { vec3 f = normalize(-lamp), q = p - lamp; float z = dot(q, f); return z < 1. ? 0. : smoothstep(1.34, 1.13, length(q - f * z) / z / lampView.x); }
 const float FLOOR = ${num(ROOM.floor)}, CEIL = ${num(ROOM.ceiling)}, WALL = ${num(ROOM.wall)}, SKY = ${num(ROOM.sky)};
@@ -19,16 +19,16 @@ float along_(vec3 p) { float r = length(p.xz); const float T = 1. / 3., E = .5 /
 `;
 /** One ribbon for each strand, always facing the eye. `half_` draws only what is further than the middle of the ball (-1), nearer (1), or everything (0). */
 export const STRAND_V = `${HEAD}${SETTLED}
-layout(location=0) in vec3 a; layout(location=1) in vec3 b; layout(location=2) in vec2 what; uniform float half_, soften;
+layout(location=0) in vec3 a; layout(location=1) in vec3 b; layout(location=2) in vec2 what; uniform float half_, soften, spin;
 out vec3 at; out vec3 wide; out float along; flat out vec3 dir; flat out float kind; flat out float len; flat out vec3 mid; out vec3 tint;
 #ifdef THIN
 /* A thread thinner than a pixel is lit once at each end, not at every pixel: it looks the same and costs far less. */
 vec3 cotton(vec3 p, vec3 T, vec3 E) { vec3 V = normalize(E - p), L = lamp - p, up_ = normalize(vec3(0., CEIL, 0.) - p); float r2 = dot(L, L); L /= sqrt(r2); vec3 H = normalize(L + V), U = normalize(up_ + V); float lp = length(L - T * dot(T, L)), th = dot(T, H), tu = dot(T, U);
   vec3 sun = lampTint / r2 * night * beam(p), air = (textureLod(day, vec2(.5, .25), 0.).rgb * 1.6 + textureLod(day, vec2(.5, .75), 0.).rgb * 2.) * (1. - night) + textureLod(lampSettled, vec2(.5), 0.).rgb * 2. * night;
-  return vec3(.013, .0115, .0105) * (sun * .7 * lp + air) + sun * (pow(max(0., 1. - th * th), 60.) + .15 * pow(max(0., 1. - th * th), 8.)) * .02 + air * pow(max(0., 1. - tu * tu), 24.) * .012; }
+  return dye * (sun * .7 * lp + air) + sun * (pow(max(0., 1. - th * th), 60.) + .15 * pow(max(0., 1. - th * th), 8.)) * .02 + air * pow(max(0., 1. - tu * tu), 24.) * .012; }
 #endif
 void main() {
-  vec3 A = a, B = b; mid = (a + b) * .5; if (flip > .5) { A.y = 2. * FLOOR - A.y; B.y = 2. * FLOOR - B.y; } kind = what.y; dir = normalize(B - A);
+  vec3 A = a, B = b; mid = (a + b) * .5; if (spin != 0. && what.y < 3.5) { float c = cos(spin), s = sin(spin); A.xz = vec2(c * a.x + s * a.z, c * a.z - s * a.x); B.xz = vec2(c * b.x + s * b.z, c * b.z - s * b.x); } if (flip > .5) { A.y = 2. * FLOOR - A.y; B.y = 2. * FLOOR - B.y; } kind = what.y; dir = normalize(B - A);
   vec3 ca = toCam(A), cb = toCam(B); const float NEAR = 12.; gl_Position = vec4(2., 2., 2., 1.); at = A; wide = vec3(0., 0., 1.); along = len = 0.;
   if (half_ != 0. && ((ca.z + cb.z) * .5 - dot(-eye, fwd)) * half_ > 0.) return;
   if (ca.z < NEAR && cb.z < NEAR) return;
@@ -66,7 +66,7 @@ void main() {
   vec3 sun = lampTint / r2 * night * beam(p), air = (settled(day, .5, .25) * 1.6 + settled(day, .5, .75) * 2.) * (1. - night) + settled(lampSettled, .5, .5) * 2. * night;
   if (kind < .5) { /* black cotton, two plies, a little shine along its length */
     float big = smoothstep(.7, 1.7, wide.y), turn = dot(p, T) / .9 + t * .33, ply = abs(fract(turn) * 2. - 1.), lp = length(L - T * dot(T, L)); vec3 H = normalize(L + V), U = normalize(up_ + V); float th = dot(T, H), tu = dot(T, U), gl = pow(max(0., 1. - th * th), 60.) + .15 * pow(max(0., 1. - th * th), 8.), gu = pow(max(0., 1. - tu * tu), 24.);
-    col = vec3(.013, .0115, .0105) * (sun * mix(.7 * lp, max(0., dot(N, L)) * 1.3, big) + air) * mix(1., .5 + .7 * smoothstep(0., .55, ply), big) + sun * gl * .02 + air * gu * .012;
+    col = dye * (sun * mix(.7 * lp, max(0., dot(N, L)) * 1.3, big) + air) * mix(1., .5 + .7 * smoothstep(0., .55, ply), big) + sun * gl * .02 + air * gu * .012;
   } else { /* 2 brass hoop, 3 steel pin, 4 cable, 5 iron */
     vec3 K = kind < 2.5 ? vec3(.62, .43, .2) : kind < 4.5 ? vec3(.5, .49, .47) : vec3(.09, .08, .075), R = reflect(-V, N), H = normalize(L + V); float f = pow(1. - max(0., dot(N, V)), 5.), nh = max(0., dot(N, H)), nl = max(0., dot(N, L));
     if (kind < 2.5) { float worn = fract(sin(dot(floor(mid / 9.), vec3(12.99, 78.23, 37.7))) * 4375.5); K *= .9 + .16 * worn; }

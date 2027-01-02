@@ -1,6 +1,6 @@
 // From portraits to one thread, on whichever kernel is given. Everything here is shared, so Blood and TypeScript can differ only inside the kernel.
 import { shade } from "../engine/board.ts";
-import { around, frameFor, hub, nails, spotsOf, spotTurn, type Frame } from "./frame.ts";
+import { around, frameFor, hub, nails, spotsOf, spotTurn, within, type Frame } from "./frame.ts";
 import { asksFor, windowOf, type Person } from "./ask.ts";
 import { cover, lay, S } from "./lines.ts";
 import { MOST_LINES, type Kernel } from "./kernel.ts";
@@ -17,7 +17,7 @@ export function planner(kernel: Kernel, engine: Plan["engine"]) {
   return function plan(w: Wish, tell?: (p: Plan, stage: Stage) => void): Plan {
     const start = performance.now(), f = w.frame ?? frameFor(w.people.length), at = nails(f), M = at.length, V = spotsOf(f), half = windowOf(f), key = JSON.stringify(f);
     if (!w.people.length || w.people.length > V) throw new Error("there are more people than magic spots");
-    if (key !== ready) { ready = ""; lay(at, Array.from({ length: V }, (_, i) => around(spotTurn(f, i), f.away)), half, t.lines, open, f.radius * .5, hub(f)); ready = key; }
+    if (key !== ready) { ready = ""; lay(at, Array.from({ length: V }, (_, i) => around(spotTurn(f, i), f.away)), half, t.lines, open, f.radius * .5, hub(f), f.shape && ((a, b) => within(f, a, b))); ready = key; }
     t.free.set(open); t.dark.fill(0); asksFor(w.people, f, V).forEach((a, v) => { t.target.set(a.target, v * S * S); t.care.set(a.care, v * S * S); });
     const a = cover(f.threadMm, half), most = Math.min(MOST_LINES, w.lines ?? 20000); kernel.look(M, V, a); t.path[0] = f.each >> 2; /* a nail out on the side */
     let n = 0, firstMs = 0; const now = (): Plan => ({ frame: f, path: Array.from(t.path.subarray(0, n + 1)), ms: performance.now() - start, firstMs, engine });
