@@ -129,8 +129,9 @@ If you build one, please open an issue with a photo of it.
 | Command | What it does |
 | --- | --- |
 | `bun run serve` | builds `dist/` and serves it on this computer |
-| `bun test` | runs 119 tests |
+| `bun test` | runs 132 tests |
 | `bash blood/build.sh` | builds the planner on Linux or WSL, with Blood 0.0.28 and clang |
+| `bash blood/air/build.sh` | builds the sculpture's planner the same way |
 | `bun bench/opening.ts` | winds the portrait on the first screen again |
 
 The compiled `.wasm` is committed, so you only need Blood to change the planner.
@@ -142,6 +143,7 @@ The compiled `.wasm` is committed, so you only need Blood to change the planner.
 | `src/open.ts`, `src/floor.ts` | the screens, and the white line that leads through them |
 | `src/make/` | everything for building it on a real board |
 | `src/wall/` | the portrait as a lit object on a wall, in plain WebGL2 |
+| `src/air.html`, `src/air/`, `blood/air/` | the 3D sculpture: thread in a ball of hoops that becomes a face from one spot. Open `/air.html` after `bun run serve` |
 | `DECISIONS.md`, `council/` | what was chosen and why, with the critics' reports |
 
 <details>
