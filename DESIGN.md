@@ -235,6 +235,13 @@ The one place that leaves the red floor. The finished board hangs on a plaster w
 - No line, no dots, no loops here. Light and shadow come from real sizes, never from decoration.
 - Arrow keys move the lamp, plus and minus change the distance, Escape leaves.
 
+### The sculpture
+Its own page (`air.html`): a round plastered room with the red oxide floor, a door, a stool and light from the roof. The thread is the only trick; nothing is faded in or blended.
+- Words stand on the wall beside the ball, two short lines at most, and only at a moment that matters.
+- The place to stand is two footprints in rice flour inside one unbroken line. No numbers, no arrows.
+- The walk slows down just before the face comes together, because that is the moment.
+- Lights off: the lamp stands where you stood, and you step aside to see the wall.
+
 ### Film and picture
 Upright 1080 x 1920: floor, dots, the board with its shadow, the person's words centred below (narrowed, 640) and the line count in faded flour. The film starts on the finished portrait, winds it again from bare nails, and ends on the hidden person when there is one.
 

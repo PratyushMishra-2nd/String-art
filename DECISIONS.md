@@ -63,3 +63,10 @@ The hidden letter, dragging nails, "the left eye starts now", true 3D, winding t
 - **Two people get finer thread:** 300 nails, 0.12 mm and up to 8,000 lines. The hidden person is matched 19 times out of 35 instead of 4, and the front person 28. It is a much longer build.
 - **People are drawn in their own skin tone**, not evened out to one grey.
 - **"See it on the wall" is in, for laptops only.** The council had put true 3D out. This is not a model to spin: it is the finished board, lit by the pointer, to show what you would really hang. It needs a window of at least 900 by 560 and WebGL2, and it is loaded only when asked for. It looks darker than the flat picture, as a real board would.
+- **True 3D is in, as a first version on its own page** (`/air.html`, 2 January). The council left it out because nobody had shown that thread in the air could hold a clear face. It can: crossed hoops hold one, two or three people in one thread, and each is clear from one spot.
+  - **Crossed hoops** beat two facing hoops, a drum, a cube, a box and a ball with nails all over: as clear as the best of them, and far simpler to build.
+  - **Every picture on the ball gets the same amount of thread at each height**, because a thread passes each height once whichever side you look from. The backdrop behind each person takes up the difference.
+  - **The planner polishes:** once all the thread is on, it moves one nail at a time to a better place. The flat planner does not do this yet.
+  - **Level threads stay.** They draw a line across the eyes of people with thin glasses, but leaving them out only tilted that line.
+  - **The shadow is the same plan.** A small lamp on the magic spot throws the face on the wall.
+  - **No files were added from elsewhere.** The three people on the page are the public domain portraits already in `bench/faces/`.
