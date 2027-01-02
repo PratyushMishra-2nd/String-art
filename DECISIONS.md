@@ -69,4 +69,7 @@ The hidden letter, dragging nails, "the left eye starts now", true 3D, winding t
   - **The planner polishes:** once all the thread is on, it moves one nail at a time to a better place. The flat planner does not do this yet.
   - **Level threads stay.** They draw a line across the eyes of people with thin glasses, but leaving them out only tilted that line.
   - **The shadow is the same plan.** A small lamp on the magic spot throws the face on the wall.
+  - **Thread is 0.18 mm, not 0.25 mm.** Eyes and smiles came out clearer on all nine people compared, for about 40% more lines. Light hair and thin glasses are still weak. Tried and dropped: a darker tone for light hair (it drew a fringe that is not there), stronger edges outside the face (a hard outline, still no hair), and more weight on the light gaps round the eyes (no clear gain).
+  - **Turn one into another:** two people 25 degrees apart, about 90 cm on the floor, with the hoops moved wide. It melts best when both look straight ahead and fill the photo alike.
+  - **Photos that are left out are named** once the sculpture is up, in plain words.
   - **No files were added from elsewhere.** The three people on the page are the public domain portraits already in `bench/faces/`.

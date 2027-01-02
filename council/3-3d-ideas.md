@@ -16,10 +16,10 @@ Turn off the lights, stand a small torch on the magic spot, and the face lands o
 - **Cost:** done on screen. At home: a torch with a tiny bulb and a dark room.
 - **What could kill it:** a wide bulb blurs the eyes away, and a bare bulb lights the whole room and washes the shadow out. Phone torches are not tested.
 
-### 3. Grow up as you walk past (tried as still pictures)
+### 3. Grow up as you walk past (tried, in the page as "Turn one into another")
 Put the spots 25 degrees apart, a step of about 90 cm, and one face melts into the next. Use the same person at 5 and at 35, or a parent and child.
 - **Why it delights:** you change them by walking. It is the one effect a flat picture cannot have.
-- **Cost:** small. The planner already takes any spot, but the hoops need new places so that none crosses a face. Both photos must be lined up on the eyes.
+- **Cost:** done for any two photos. Still to do: line both photos up on the eyes, which would make the change smoother.
 - **What could kill it:** in between, the two faces mix, which can look eerie.
 
 ### 4. Hang it in your own room

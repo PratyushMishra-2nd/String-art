@@ -3,7 +3,7 @@ setDefaultTimeout(60_000); // whole sculptures are wound here
 import { bytes, face } from "../bench/faces.ts";
 import { askFor, balance, heart } from "../src/air/ask.ts";
 import first from "../src/air/first.json";
-import { around, frameFor, hoopTurn, nails, seen, spotTurn } from "../src/air/frame.ts";
+import { around, frameFor, hoopTurn, nails, seen, spotTurn, stepFrame } from "../src/air/frame.ts";
 import { typescriptKernel, wasmKernel } from "../src/air/kernel.ts";
 import { lay, MOST_VIEWS, pair, pairs, S } from "../src/air/lines.ts";
 import { planner } from "../src/air/plan.ts";
@@ -16,6 +16,10 @@ describe("the sculpture's planner", () => {
   for (const g of GROUPS) test(`Blood and TypeScript wind the same thread: ${g.join(", ")}`, () => {
     const people = g.map(face), b = blood({ people }), t = typescript({ people });
     expect(b.path).toEqual(t.path); expect(b.path.length).toBeGreaterThan(1500); whole(b.path, b.frame.hoops * b.frame.each);
+  });
+  test("two people one step apart: the same thread, a short step, and no hoop across the middle of a face", () => {
+    const people = [face("jemison"), face("lincoln")], f = stepFrame(), b = blood({ people, frame: f }); expect(b.path).toEqual(typescript({ people, frame: f }).path); whole(b.path, f.hoops * f.each);
+    const [p, q] = [0, 1].map(i => around(spotTurn(f, i), f.away)); expect(Math.hypot(p![0] - q![0], p![2] - q![2])).toBeLessThan(900); for (const s of [0, 1]) for (const h of [0, 1]) expect(Math.abs(Math.sin(spotTurn(f, s) - hoopTurn(f, h)))).toBeGreaterThan(.55);
   });
   test("a second plan owes nothing to the one before it", () => { const people = [face("mona"), face("ride")], a = blood({ people }).path; blood({ people: [face("lincoln"), face("mona"), face("ride")] }); expect(blood({ people }).path).toEqual(a); });
   test("polishing brings the picture closer for every eye", () => {

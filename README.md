@@ -129,7 +129,7 @@ If you build one, please open an issue with a photo of it.
 | Command | What it does |
 | --- | --- |
 | `bun run serve` | builds `dist/` and serves it on this computer |
-| `bun test` | runs 132 tests |
+| `bun test` | runs 133 tests |
 | `bash blood/build.sh` | builds the planner on Linux or WSL, with Blood 0.0.28 and clang |
 | `bash blood/air/build.sh` | builds the sculpture's planner the same way |
 | `bun bench/opening.ts` | winds the portrait on the first screen again |
@@ -159,5 +159,6 @@ The compiled `.wasm` is committed, so you only need Blood to change the planner.
 ## Credits
 
 - Paintings and photos on this page: *Girl with a Pearl Earring* by Johannes Vermeer, *Mona Lisa* by Leonardo da Vinci, and Abraham Lincoln by Alexander Gardner. All public domain.
+- People in the 3D sculpture (`src/air/first.json`, `src/air/step.json`): *Mona Lisa* by Leonardo da Vinci, Abraham Lincoln by Alexander Gardner, and the astronaut [Mae Jemison](https://commons.wikimedia.org/wiki/File:Mae_Carol_Jemison.jpg), photo by NASA. All public domain. NASA does not endorse this project.
 - Face finding: [MediaPipe](https://github.com/google-ai-edge/mediapipe) by Google, Apache 2.0, with its usage reporting removed. See `src/photo/models/NOTICE.txt`.
 - Letters: [Anek Latin](https://github.com/EkType/Anek), SIL Open Font License.
